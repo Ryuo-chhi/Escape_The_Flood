@@ -1,18 +1,14 @@
 using UnityEngine;
 using UnityEngine.Serialization;
 using EscapeTheFlood.Water;
+using EscapeTheFlood.Enemy;
 
 /// <summary>
-/// Shark AI featuring 3-layer anti-clipping & obstacle avoidance:
-/// 1. Safe target volume: Targets picked within water bounds shrunk by X/Z and Y margins.
-/// 2. Hard position clamp: Every frame, clamps position to safe bounds (X, Y, Z) following rising water.
-/// 3. Look-ahead avoidance: Forward SphereCast (~5m) + Up/Down Raycasts (~2m) against "SharkObstacle" layer,
-///    steering away via reflected normal on XZ, biasing depth away from floor/ceiling, and drawing debug rays.
-/// Plus XZ steering, independent depth lerping, player detection, chase mode, bite attack, banking,
-/// and procedural tail wave coupling.
-/// The shark stays hidden until the flood is deep enough, keeps between the floor below and the
-/// ceiling/slab above (so it cannot swim through building floors), only bites with a clear line of
-/// sight, and makes passes at the player (bite, swim past, turn back) instead of orbiting.
+/// Shark AI orchestrator featuring 3-layer anti-clipping &amp; obstacle avoidance,
+/// fish-like XZ steering, depth lerping, player detection, chase &amp; bite lunge passes,
+/// and procedural tail wave / Shader Graph coupling.
+/// Delegates rig setup, water navigation, obstacle avoidance, locomotion, player sensing,
+/// tail animation, and diagnostics to focused modules under <see cref="EscapeTheFlood.Enemy"/>.
 /// </summary>
 public class SharkAI : MonoBehaviour
 {
@@ -236,581 +232,201 @@ public class SharkAI : MonoBehaviour
     [Tooltip("Smooth damp time for the _Turn shader property.")]
     [SerializeField] private float turnSmoothTime = 0.15f;
 
-    // Movement hierarchy state
-    private Transform moveTransform;
-    private Quaternion initialModelLocalRotation;
-    private bool hasModelOffset = false;
+    // Modular subsystems
+    private readonly SharkRigSetup rigSetup = new SharkRigSetup();
+    private readonly SharkWaterNavigator waterNavigator = new SharkWaterNavigator();
+    private readonly SharkLocomotion locomotion = new SharkLocomotion();
+    private readonly SharkTailAnimator tailAnimator = new SharkTailAnimator();
 
-    // Navigation & patrol state
-    private Vector3 currentPatrolTarget;
-    private float targetDepthNormalized = 0.5f;
-    private float retargetTimer = 0.0f;
-    private float avoidanceRetargetCooldown = 0.0f;
-    private int currentWaypointIndex = 0;
-    private float previousHeadingYaw = 0.0f;
-    private float currentTurn = 0.0f;
-    private float turnVelocity = 0.0f;
-    private float currentBank = 0.0f;
-    private float bankVelocity = 0.0f;
-    private float currentPitch = 0.0f;
-    private float pitchVelocity = 0.0f;
-    private float verticalVelocity = 0.0f;
-    private Quaternion headingRotation;
-
-    // Fish-like turning & movement state
-    private float bodyLength = 1.8f;
-    private float minTurnRadius = 2.16f;
-    private float currentMoveSpeed = 3.0f;
-    private Vector3 smoothedDirection = Vector3.forward;
-    private Vector3 previousPosition;
-    private Vector3 measuredVelocity;
-    private Rigidbody rootRb;
-
-    // Attack & Cooldown timers
-    private float attackCooldownTimer = 0.0f;
-    private float lungeTimer = 0.0f;
-    private bool hasBittenThisLunge = false;
-    private float lostSightTimer = 0.0f;
-    private float repositionTimer = 0.0f;
-
-    // Activation & body size
-    private bool isActive = false;
-    private Renderer[] cachedRenderers;
-    private float bodyHalfHeight = 0.5f;
-
-    // Accumulated wave phase (for Shader Graph fallback)
-    private float accumulatedPhase = 0.0f;
-
-    // MaterialPropertyBlock cache & Shader property IDs
-    private MaterialPropertyBlock propertyBlock;
-    private static readonly int PhasePropId = Shader.PropertyToID("_Phase");
-    private static readonly int SwimSpeedPropId = Shader.PropertyToID("_SwimSpeed");
-    private static readonly int AmplitudePropId = Shader.PropertyToID("_Amplitude");
-    private static readonly int TurnPropId = Shader.PropertyToID("_Turn");
+    // Timers & state flags
+    private float retargetTimer;
+    private float avoidanceRetargetCooldown;
+    private float attackCooldownTimer;
+    private float lungeTimer;
+    private bool hasBittenThisLunge;
+    private float lostSightTimer;
+    private float repositionTimer;
+    private bool isActive;
 
     public SharkState CurrentState => currentState;
-    public Vector3 CurrentPatrolTarget => currentPatrolTarget;
+    public Vector3 CurrentPatrolTarget => waterNavigator.CurrentPatrolTarget;
     public bool UseRandomWander
     {
         get => useRandomWander;
         set => useRandomWander = value;
     }
 
+    private Transform ActiveMoveTransform => rigSetup.MoveTransform != null ? rigSetup.MoveTransform : transform;
+
     private void Awake()
     {
-        // 1. Determine moving transform (Root vs Child Model)
-        if (transform.parent != null && (transform.parent.name.Contains("Shark") || transform.parent.name.Contains("Root")))
-        {
-            moveTransform = transform.parent;
-            sharkModel = transform;
-        }
-        else
-        {
-            moveTransform = transform;
-            if (sharkModel == null && transform.childCount > 0)
-            {
-                sharkModel = transform.GetChild(0);
-            }
-        }
+        rigSetup.InitializeHierarchy(this, sharkModel, sharkRenderer, tailWave);
+        sharkModel = rigSetup.SharkModel;
+        sharkRenderer = rigSetup.SharkRenderer;
+        tailWave = rigSetup.TailWave;
 
-        // 2. Unparent from water if accidentally parented under water (prevents inheriting water scale/pos)
-        if (moveTransform.parent != null && moveTransform.GetComponentInParent<WaterBody>() != null)
-        {
-            Debug.LogWarning("[SharkAI] Shark was parented under WaterBody! Unparenting to prevent inheriting water scale and position.", this);
-            moveTransform.SetParent(null);
-        }
-
-        // 2b. Re-center: the AI moves/measures from moveTransform, so the visible model must sit on it.
-        //     If the model child was placed with an offset in the scene/prefab, move the root onto the
-        //     model and zero the child's local position (keeps the shark exactly where it appears).
-        if (sharkModel != null && sharkModel != moveTransform && sharkModel.localPosition.sqrMagnitude > 0.0001f)
-        {
-            Vector3 modelWorldPos = sharkModel.position;
-            moveTransform.position = modelWorldPos;
-            sharkModel.localPosition = Vector3.zero;
-            Debug.Log($"[SharkAI] Model was offset from its AI root; re-centered root on the model at {modelWorldPos}.", this);
-        }
-
-        // 2c. Fit the model's trigger collider to the actual mesh size
-        if (sharkModel != null)
-        {
-            BoxCollider modelCollider = sharkModel.GetComponent<BoxCollider>();
-            MeshFilter modelMesh = sharkModel.GetComponent<MeshFilter>();
-            if (modelCollider != null && modelMesh != null && modelMesh.sharedMesh != null)
-            {
-                modelCollider.center = modelMesh.sharedMesh.bounds.center;
-                modelCollider.size = modelMesh.sharedMesh.bounds.size;
-            }
-        }
-
-        headingRotation = moveTransform.rotation;
-        previousHeadingYaw = moveTransform.eulerAngles.y;
-        propertyBlock = new MaterialPropertyBlock();
-
-        // 3. Preserve child model local rotation offset (e.g. Y = 90 when model faces +X)
-        if (sharkModel != null && sharkModel != moveTransform)
-        {
-            initialModelLocalRotation = sharkModel.localRotation;
-            hasModelOffset = true;
-        }
-
-        // 4. Locate or auto-attach SharkTailWave
-        tailWave = GetComponent<SharkTailWave>();
-        if (tailWave == null)
-        {
-            tailWave = GetComponentInChildren<SharkTailWave>();
-        }
-        if (tailWave == null && moveTransform != transform)
-        {
-            tailWave = moveTransform.GetComponentInChildren<SharkTailWave>();
-        }
-        if (tailWave == null)
-        {
-            MeshFilter mf = GetComponent<MeshFilter>() ?? GetComponentInChildren<MeshFilter>();
-            if (mf == null && moveTransform != null)
-            {
-                mf = moveTransform.GetComponentInChildren<MeshFilter>();
-            }
-
-            if (mf != null)
-            {
-                tailWave = mf.gameObject.AddComponent<SharkTailWave>();
-                tailWave.headAtPositiveEnd = false;
-                Debug.Log($"[SharkAI] Auto-added SharkTailWave to '{mf.gameObject.name}'.", this);
-            }
-        }
-
-        // 5. Locate Renderer
-        if (sharkRenderer == null)
-        {
-            sharkRenderer = GetComponentInChildren<Renderer>();
-        }
-
-        // 6. Ensure a kinematic Rigidbody exists on moveTransform for proper collision/trigger queries without physics gravity
-        rootRb = moveTransform.GetComponent<Rigidbody>();
-        if (rootRb == null)
-        {
-            rootRb = moveTransform.gameObject.AddComponent<Rigidbody>();
-        }
-        rootRb.isKinematic = true;
-        rootRb.useGravity = false;
-
-        foreach (var rb in moveTransform.GetComponentsInChildren<Rigidbody>())
-        {
-            rb.isKinematic = true;
-            rb.useGravity = false;
-        }
-
-        // 7. Connect to WaterBody if unassigned
-        if (waterBody == null)
-        {
-            waterBody = WaterBody.Instance ?? FindFirstObjectByType<WaterBody>();
-        }
-
-        // 8. Initialize obstacle LayerMask (defaults to "SharkObstacle" layer)
-        InitObstacleLayerMask();
+        waterBody = SharkWaterNavigator.ResolveWaterBody(waterBody);
+        obstacleLayerMask = SharkObstacleAvoidance.ResolveObstacleLayerMask(obstacleLayerMask, ActiveMoveTransform);
     }
 
     private void Start()
     {
-        // Double-check water parenting
-        if (moveTransform.parent != null && waterBody != null && moveTransform.IsChildOf(waterBody.transform))
-        {
-            Debug.LogWarning("[SharkAI] Shark was parented under WaterBody! Unparenting to prevent inheriting water scale and position.", this);
-            moveTransform.SetParent(null);
-        }
+        rigSetup.EnsureDetachedFromWater(this, waterBody);
+        rigSetup.CacheRenderersAndCalculateDimensions(this, minTurnRadiusMultiplier);
 
-        // Initialize fish body dimensions and movement state
-        CalculateBodyDimensions();
-        currentMoveSpeed = cruiseSpeed;
-        previousPosition = moveTransform.position;
-        Vector3 initForward = moveTransform.forward;
-        initForward.y = 0.0f;
-        smoothedDirection = (initForward.sqrMagnitude > 0.001f) ? initForward.normalized : Vector3.forward;
+        locomotion.Initialize(ActiveMoveTransform, cruiseSpeed, rigSetup.BodyLength, minTurnRadiusMultiplier);
 
-        // Compute initial random wander target inside water volume safe bounds
         PickNewPatrolTarget();
 
-        // Find player if not assigned
-        FindPlayer();
+        if (playerTransform == null)
+        {
+            playerTransform = SharkPlayerSensor.FindPlayer(playerTag);
+        }
 
-        // Start dormant; Update activates once the water is deep enough
-        cachedRenderers = moveTransform.GetComponentsInChildren<Renderer>(true);
         isActive = false;
-        SetSharkVisible(!hideWhileDormant);
+        rigSetup.SetVisible(!hideWhileDormant);
 
-        // Run diagnostics
         RunDebugChecklist();
-
-        Debug.Log($"[SharkAI] Initial patrol target: {currentPatrolTarget} (Depth: {targetDepthNormalized:P0})", this);
+        Debug.Log($"[SharkAI] Initial patrol target: {CurrentPatrolTarget} (Depth: {waterNavigator.TargetDepthNormalized:P0})", this);
     }
 
     private void Update()
     {
-        // Cooldown timer
-        if (attackCooldownTimer > 0f)
-        {
-            attackCooldownTimer -= Time.deltaTime;
-        }
+        float dt = Time.deltaTime;
 
-        if (avoidanceRetargetCooldown > 0f)
-        {
-            avoidanceRetargetCooldown -= Time.deltaTime;
-        }
+        if (attackCooldownTimer > 0f) attackCooldownTimer -= dt;
+        if (avoidanceRetargetCooldown > 0f) avoidanceRetargetCooldown -= dt;
 
-        // Ensure player reference is kept updated
         if (playerTransform == null)
         {
-            FindPlayer();
+            playerTransform = SharkPlayerSensor.FindPlayer(playerTag);
         }
 
-        // Wait (hidden) until the flood is deep enough to swim in
         if (!isActive)
         {
-            if (GetWaterDepth() < minActiveWaterDepth) return;
+            if (SharkWaterNavigator.GetWaterDepth(ref waterBody) < minActiveWaterDepth) return;
             ActivateShark();
         }
 
-        // State Machine
         switch (currentState)
         {
             case SharkState.Patrol:
-                HandlePatrolState();
+                HandlePatrolState(dt);
                 break;
 
             case SharkState.Chase:
-                HandleChaseState();
+                HandleChaseState(dt);
                 break;
 
             case SharkState.Attack:
-                HandleAttackState();
+                HandleAttackState(dt);
                 break;
         }
 
-        // Layer 2: Hard position clamp guarantee every frame (X, Y, Z) following rising water
-        HardClampPositionToSafeBounds();
-
-        // Update tail undulation
-        UpdateTailAnimation();
-    }
-
-    #region Layer 3: Look-Ahead Avoidance & LayerMask
-
-    private void InitObstacleLayerMask()
-    {
-        if (obstacleLayerMask.value == 0)
-        {
-            int sharkObstacleLayer = LayerMask.NameToLayer("SharkObstacle");
-            if (sharkObstacleLayer != -1)
-            {
-                obstacleLayerMask = 1 << sharkObstacleLayer;
-            }
-            else
-            {
-                // Fallback before layer is created: Default, excluding Water & IgnoreRaycast
-                int waterLayer = LayerMask.NameToLayer("Water");
-                int ignoreRaycast = LayerMask.NameToLayer("Ignore Raycast");
-                int sharkLayer = (moveTransform != null) ? moveTransform.gameObject.layer : 0;
-
-                int excludeMask = 0;
-                if (waterLayer != -1) excludeMask |= (1 << waterLayer);
-                if (ignoreRaycast != -1) excludeMask |= (1 << ignoreRaycast);
-                excludeMask |= (1 << sharkLayer);
-
-                obstacleLayerMask = ~excludeMask;
-            }
-        }
-    }
-
-    private void CalculateBodyDimensions()
-    {
-        float length = 0f;
-        if (sharkRenderer != null)
-        {
-            Vector3 size = sharkRenderer.bounds.size;
-            length = Mathf.Max(size.x, size.z);
-            bodyHalfHeight = Mathf.Max(0.2f, size.y * 0.5f);
-        }
-
-        if (length <= 0.1f)
-        {
-            BoxCollider box = GetComponentInChildren<BoxCollider>();
-            if (box != null)
-            {
-                Vector3 size = Vector3.Scale(box.size, box.transform.lossyScale);
-                length = Mathf.Max(size.x, size.z);
-            }
-        }
-
-        if (length > 0.1f)
-        {
-            bodyLength = length;
-        }
-        else
-        {
-            bodyLength = 1.8f;
-        }
-
-        minTurnRadius = bodyLength * Mathf.Max(minTurnRadiusMultiplier, 0.2f);
-        Debug.Log($"[SharkAI] Body Length: {bodyLength:F2}m | Initial Min Turn Radius: {minTurnRadius:F2}m", this);
-    }
-
-    /// <summary>
-    /// Checks for obstacles directly ahead using SphereCast (radius ~ shark half-width, distance ~5 units).
-    /// Steers away toward the hit normal's reflected direction on the XZ plane,
-    /// and draws a debug ray in the Scene view (green = clear, red = hit).
-    /// </summary>
-    private bool CheckForwardObstacleAvoidance(out Vector3 avoidDirection, out float hitDistance)
-    {
-        avoidDirection = Vector3.zero;
-        hitDistance = forwardAvoidanceDistance;
-        if (moveTransform == null) return false;
-
-        Vector3 origin = moveTransform.position;
-        Vector3 forwardDir = moveTransform.forward;
-        forwardDir.y = 0.0f;
-        if (forwardDir.sqrMagnitude > 0.0001f) forwardDir.Normalize();
-        else forwardDir = Vector3.forward;
-
-        bool hit = false;
-        RaycastHit hitInfo;
-
-        if (forwardCastRadius > 0.01f)
-        {
-            hit = Physics.SphereCast(
-                origin,
-                forwardCastRadius,
-                forwardDir,
-                out hitInfo,
-                forwardAvoidanceDistance,
-                obstacleLayerMask,
-                QueryTriggerInteraction.Ignore
-            );
-        }
-        else
-        {
-            hit = Physics.Raycast(
-                origin,
-                forwardDir,
-                out hitInfo,
-                forwardAvoidanceDistance,
-                obstacleLayerMask,
-                QueryTriggerInteraction.Ignore
-            );
-        }
-
-        // Draw forward ray in Scene view (Green = clear, Red = obstacle hit)
-        float rayDist = hit ? hitInfo.distance : forwardAvoidanceDistance;
-        hitDistance = rayDist;
-        Debug.DrawRay(origin, forwardDir * rayDist, hit ? Color.red : Color.green);
-
-        if (hit)
-        {
-            Vector3 normal = hitInfo.normal;
-            normal.y = 0.0f;
-            if (normal.sqrMagnitude > 0.0001f)
-            {
-                normal.Normalize();
-            }
-            else
-            {
-                normal = -forwardDir;
-            }
-
-            // Steer away by rotating toward hit normal's reflected direction on XZ
-            Vector3 reflected = Vector3.Reflect(forwardDir, normal);
-            reflected.y = 0.0f;
-
-            if (reflected.sqrMagnitude < 0.001f)
-            {
-                reflected = Vector3.ProjectOnPlane(normal, Vector3.up);
-            }
-
-            // Prevent dead-lock if hitting obstacle perfectly head-on (deflect to either side)
-            if (Vector3.Dot(reflected.normalized, forwardDir) < -0.99f)
-            {
-                Vector3 side = Vector3.Cross(Vector3.up, normal);
-                reflected = (side.sqrMagnitude > 0.001f) ? side : Vector3.right;
-            }
-
-            avoidDirection = (reflected.sqrMagnitude > 0.001f) ? reflected.normalized : -forwardDir;
-            return true;
-        }
-
-        return false;
-    }
-
-    private bool CheckForwardObstacleAvoidance(out Vector3 avoidDirection)
-    {
-        return CheckForwardObstacleAvoidance(out avoidDirection, out _);
-    }
-
-    /// <summary>
-    /// Combines the goal target direction with weighted obstacle avoidance.
-    /// Closeness scales avoidance weight (gentle nudge far away, strong turn only when close).
-    /// </summary>
-    private Vector3 ComputeDesiredDirection(Vector3 targetDirectionXZ, out float obstacleCloseness)
-    {
-        targetDirectionXZ.y = 0.0f;
-        Vector3 baseDir = (targetDirectionXZ.sqrMagnitude > 0.0001f) ? targetDirectionXZ.normalized : moveTransform.forward;
-        baseDir.y = 0.0f;
-        baseDir.Normalize();
-
-        obstacleCloseness = 0.0f;
-
-        if (CheckForwardObstacleAvoidance(out Vector3 avoidDir, out float hitDistance))
-        {
-            // 0 at max distance (~5m), 1 when touching
-            float normalizedClose = 1.0f - Mathf.Clamp01(hitDistance / Mathf.Max(forwardAvoidanceDistance, 0.1f));
-            obstacleCloseness = normalizedClose;
-
-            // Quadratic weighting: small nudge far away, strong turn only when close
-            float avoidWeight = normalizedClose * normalizedClose;
-
-            Vector3 blended = Vector3.Lerp(baseDir, avoidDir, avoidWeight);
-            if (blended.sqrMagnitude > 0.001f)
-            {
-                return blended.normalized;
-            }
-            return avoidDir;
-        }
-
-        return baseDir;
-    }
-
-    /// <summary>
-    /// Smooths the desired direction via Slerp so the shark doesn't snap or swing wildly.
-    /// </summary>
-    private void UpdateSmoothedDirection(Vector3 rawDesiredDirection)
-    {
-        rawDesiredDirection.y = 0.0f;
-        if (rawDesiredDirection.sqrMagnitude < 0.0001f) return;
-        rawDesiredDirection.Normalize();
-
-        if (smoothedDirection.sqrMagnitude < 0.001f)
-        {
-            smoothedDirection = rawDesiredDirection;
-        }
-        else
-        {
-            float slerpFactor = 1.0f - Mathf.Exp(-Time.deltaTime / Mathf.Max(directionSmoothTime, 0.05f));
-            smoothedDirection = Vector3.Slerp(smoothedDirection, rawDesiredDirection, slerpFactor).normalized;
-        }
-    }
-
-    /// <summary>
-    /// Checks vertical obstacles: Up ray (~2m) detects ceiling/platform and biases target Y downward.
-    /// Down ray (~2m) detects floor slab and biases target Y upward.
-    /// Draws Cyan/Yellow rays (turning Red when blocked).
-    /// </summary>
-    private float ApplyVerticalObstacleAvoidance(float currentTargetY)
-    {
-        if (moveTransform == null) return currentTargetY;
-
-        Vector3 origin = moveTransform.position;
-        float targetY = currentTargetY;
-
-        // 1. Up ray: detects ceiling or overhead platform
-        bool upHit = Physics.Raycast(
-            origin,
-            Vector3.up,
-            out RaycastHit upHitInfo,
-            upRayDistance,
+        SharkWaterSettings waterSettings = BuildWaterSettings();
+        SharkWaterNavigator.HardClampPositionToSafeBounds(
+            ActiveMoveTransform,
+            waterBody,
+            waterLevelTransform,
+            waterSettings,
+            rigSetup.BodyHalfHeight,
             obstacleLayerMask,
-            QueryTriggerInteraction.Ignore
+            dt
         );
-        float upDist = upHit ? upHitInfo.distance : upRayDistance;
-        Debug.DrawRay(origin, Vector3.up * upDist, upHit ? Color.red : Color.cyan);
 
-        if (upHit)
-        {
-            // Bias target Y down away from ceiling/platform
-            float maxAllowedFromCeiling = upHitInfo.point.y - surfaceMargin;
-            targetY = Mathf.Min(targetY, maxAllowedFromCeiling);
-            targetDepthNormalized = Mathf.Max(minPatrolDepth, targetDepthNormalized - 0.4f * Time.deltaTime);
-        }
-
-        // 2. Down ray: detects floor slab below
-        bool downHit = Physics.Raycast(
-            origin,
-            Vector3.down,
-            out RaycastHit downHitInfo,
-            downRayDistance,
-            obstacleLayerMask,
-            QueryTriggerInteraction.Ignore
-        );
-        float downDist = downHit ? downHitInfo.distance : downRayDistance;
-        Debug.DrawRay(origin, Vector3.down * downDist, downHit ? Color.red : Color.yellow);
-
-        if (downHit)
-        {
-            // Bias target Y up away from floor
-            float minAllowedFromFloor = downHitInfo.point.y + floorMargin;
-            targetY = Mathf.Max(targetY, minAllowedFromFloor);
-            targetDepthNormalized = Mathf.Min(maxPatrolDepth, targetDepthNormalized + 0.4f * Time.deltaTime);
-        }
-
-        return targetY;
+        SharkTailGait gait = BuildTailGait();
+        tailAnimator.UpdateAnimation(gait, locomotion.CurrentTurn, useCpuTailWave, tailWave, sharkRenderer, dt);
     }
 
-    #endregion
+    #region State Machine
 
-    #region State Logic
-
-    private void HandlePatrolState()
+    private void HandlePatrolState(float dt)
     {
-        // 1. Detect a submerged player within range (3D distance) that the shark can actually see
+        Transform moveTransform = ActiveMoveTransform;
+
         if (playerTransform != null && IsPlayerInWater())
         {
-            Vector3 playerCenter = GetPlayerCenter();
-            if (Vector3.Distance(moveTransform.position, playerCenter) <= detectionRadius && HasLineOfSightToPlayer())
+            Vector3 playerCenter = SharkPlayerSensor.GetPlayerCenter(playerTransform, playerCenterHeight);
+            if (Vector3.Distance(moveTransform.position, playerCenter) <= detectionRadius
+                && SharkPlayerSensor.HasLineOfSightToPlayer(moveTransform, playerTransform, playerCenterHeight, obstacleLayerMask))
             {
                 SwitchState(SharkState.Chase);
                 return;
             }
         }
 
-        // 2. Retarget timer countdown (prevents orbiting forever)
-        retargetTimer -= Time.deltaTime;
+        retargetTimer -= dt;
 
-        // 3. Compute horizontal direction and distance on XZ plane only
-        Vector3 toTargetXZ = currentPatrolTarget - moveTransform.position;
+        Vector3 toTargetXZ = waterNavigator.CurrentPatrolTarget - moveTransform.position;
         toTargetXZ.y = 0.0f;
-        float distanceXZ = toTargetXZ.magnitude;
 
-        // 4. Arrive check (distance < arrivalDistance in XZ) OR retarget timer (~6s)
-        if (distanceXZ <= arrivalDistance || retargetTimer <= 0f)
+        if (toTargetXZ.magnitude <= arrivalDistance || retargetTimer <= 0f)
         {
             PickNewPatrolTarget();
-            toTargetXZ = currentPatrolTarget - moveTransform.position;
+            toTargetXZ = waterNavigator.CurrentPatrolTarget - moveTransform.position;
             toTargetXZ.y = 0.0f;
         }
 
-        // 5. Look-ahead obstacle avoidance with gentle distance-based weighting
-        Vector3 rawDesired = ComputeDesiredDirection(toTargetXZ, out float obstacleCloseness);
+        Vector3 rawDesired = SharkObstacleAvoidance.ComputeDesiredDirection(
+            moveTransform,
+            toTargetXZ,
+            obstacleLayerMask,
+            forwardCastRadius,
+            forwardAvoidanceDistance,
+            out float obstacleCloseness
+        );
 
-        // Pick a new target only if obstacle is right in front (prevents thrashing)
         if (obstacleCloseness > 0.75f && avoidanceRetargetCooldown <= 0f)
         {
             PickNewPatrolTarget();
             avoidanceRetargetCooldown = 1.0f;
         }
 
-        // 6. Smooth the desired direction (no snapping)
-        UpdateSmoothedDirection(rawDesired);
+        locomotion.UpdateSmoothedDirection(rawDesired, directionSmoothTime, dt);
+        SharkMovementSettings movementSettings = BuildMovementSettings();
+        locomotion.ExecuteFishMovement(
+            moveTransform,
+            rigSetup.SharkModel,
+            rigSetup.InitialModelLocalRotation,
+            rigSetup.RootRigidbody,
+            movementSettings,
+            cruiseSpeed,
+            minSpeed,
+            turnSpeed * 0.5f,
+            dt
+        );
 
-        // 7. Fish-like turning & movement along facing direction
-        ExecuteFishMovement(cruiseSpeed, minSpeed, turnSpeed * 0.5f);
+        SharkWaterSettings waterSettings = BuildWaterSettings();
+        float targetY = waterNavigator.GetCurrentPatrolTargetY(
+            moveTransform,
+            waterBody,
+            waterLevelTransform,
+            waterSettings,
+            rigSetup.BodyHalfHeight,
+            obstacleLayerMask
+        );
 
-        // 8. Handle depth separately with vertical obstacle avoidance
-        float targetY = GetCurrentPatrolTargetY();
-        targetY = ApplyVerticalObstacleAvoidance(targetY);
-        UpdateDepth(targetY);
+        targetY = SharkObstacleAvoidance.ApplyVerticalAvoidance(
+            moveTransform,
+            obstacleLayerMask,
+            upRayDistance,
+            downRayDistance,
+            surfaceMargin,
+            floorMargin,
+            targetY,
+            ref waterNavigator.TargetDepthNormalized,
+            minPatrolDepth,
+            maxPatrolDepth,
+            dt
+        );
+
+        locomotion.UpdateDepth(moveTransform, targetY, depthLerpSpeed, dt);
     }
 
-    private void HandleChaseState()
+    private void HandleChaseState(float dt)
     {
-        // Disengage if player is lost or leaves water
+        Transform moveTransform = ActiveMoveTransform;
+
         if (playerTransform == null || !IsPlayerInWater())
         {
             Debug.Log("[SharkAI] Player left the water or was lost. Returning to patrol.", this);
@@ -818,7 +434,7 @@ public class SharkAI : MonoBehaviour
             return;
         }
 
-        Vector3 playerCenter = GetPlayerCenter();
+        Vector3 playerCenter = SharkPlayerSensor.GetPlayerCenter(playerTransform, playerCenterHeight);
         Vector3 toPlayerXZ = playerCenter - moveTransform.position;
         toPlayerXZ.y = 0.0f;
         float distToPlayer = Vector3.Distance(moveTransform.position, playerCenter);
@@ -830,9 +446,8 @@ public class SharkAI : MonoBehaviour
             return;
         }
 
-        // Give up if a wall/floor blocks the view for too long
-        bool canSee = HasLineOfSightToPlayer();
-        lostSightTimer = canSee ? 0f : lostSightTimer + Time.deltaTime;
+        bool canSee = SharkPlayerSensor.HasLineOfSightToPlayer(moveTransform, playerTransform, playerCenterHeight, obstacleLayerMask);
+        lostSightTimer = canSee ? 0f : lostSightTimer + dt;
         if (lostSightTimer > lostSightGiveUpTime)
         {
             Debug.Log("[SharkAI] Player hidden behind obstacles. Returning to patrol.", this);
@@ -840,98 +455,81 @@ public class SharkAI : MonoBehaviour
             return;
         }
 
-        // Lunge when the mouth is close, the shark faces the player, nothing blocks, and cooldown is over
-        if (canSee && attackCooldownTimer <= 0f && GetMouthDistanceToPlayer() <= attackRange && IsFacingPlayer())
+        bool isFacing = SharkPlayerSensor.IsFacingPlayer(moveTransform, playerCenter, attackFacingAngle);
+        float mouthDist = SharkPlayerSensor.GetMouthDistanceToPlayer(moveTransform, rigSetup.BodyLength, playerTransform, playerCenterHeight);
+
+        if (canSee && attackCooldownTimer <= 0f && mouthDist <= attackRange && isFacing)
         {
             SwitchState(SharkState.Attack);
             return;
         }
 
-        // Too close and side-on (player is alongside the body): swim on past, then turn and charge again.
-        // This makes "passes" like a real shark instead of orbiting the player forever.
-        if (repositionTimer <= 0f && !IsFacingPlayer() && toPlayerXZ.magnitude < bodyLength * 0.75f)
+        // Swim past when close and side-on so the shark makes passes instead of orbiting
+        if (repositionTimer <= 0f && !isFacing && toPlayerXZ.magnitude < rigSetup.BodyLength * 0.75f)
         {
             repositionTimer = 1.0f;
         }
 
-        Vector3 rawDesired;
+        SharkMovementSettings movementSettings = BuildMovementSettings();
         if (repositionTimer > 0f)
         {
-            repositionTimer -= Time.deltaTime;
+            repositionTimer -= dt;
             Vector3 forwardXZ = moveTransform.forward;
             forwardXZ.y = 0f;
-            rawDesired = ComputeDesiredDirection(forwardXZ, out _);
-            UpdateSmoothedDirection(rawDesired);
-            ExecuteFishMovement(chaseSpeed, chaseSpeed * 0.6f, chaseTurnSpeed);
+            Vector3 rawDesired = SharkObstacleAvoidance.ComputeDesiredDirection(
+                moveTransform, forwardXZ, obstacleLayerMask, forwardCastRadius, forwardAvoidanceDistance, out _);
+            locomotion.UpdateSmoothedDirection(rawDesired, directionSmoothTime, dt);
+            locomotion.ExecuteFishMovement(
+                moveTransform, rigSetup.SharkModel, rigSetup.InitialModelLocalRotation, rigSetup.RootRigidbody,
+                movementSettings, chaseSpeed, chaseSpeed * 0.6f, chaseTurnSpeed, dt);
         }
         else
         {
-            // Compute desired direction towards player with obstacle avoidance
-            rawDesired = ComputeDesiredDirection(toPlayerXZ, out _);
-            UpdateSmoothedDirection(rawDesired);
-
-            // Low minimum speed lets it pivot to face the player when turning hard
-            ExecuteFishMovement(chaseSpeed, minSpeed, chaseTurnSpeed);
+            Vector3 rawDesired = SharkObstacleAvoidance.ComputeDesiredDirection(
+                moveTransform, toPlayerXZ, obstacleLayerMask, forwardCastRadius, forwardAvoidanceDistance, out _);
+            locomotion.UpdateSmoothedDirection(rawDesired, directionSmoothTime, dt);
+            locomotion.ExecuteFishMovement(
+                moveTransform, rigSetup.SharkModel, rigSetup.InitialModelLocalRotation, rigSetup.RootRigidbody,
+                movementSettings, chaseSpeed, minSpeed, chaseTurnSpeed, dt);
         }
 
-        // Depth: follow the player's body center, kept inside the local water band (floor/ceiling/surface)
-        GetSafeVerticalBand(out float bandMinY, out float bandMaxY);
+        SharkWaterSettings waterSettings = BuildWaterSettings();
+        SharkWaterNavigator.GetSafeVerticalBand(
+            moveTransform.position, waterBody, waterLevelTransform, waterSettings,
+            rigSetup.BodyHalfHeight, obstacleLayerMask, out float bandMinY, out float bandMaxY);
         float targetY = Mathf.Clamp(playerCenter.y, bandMinY, Mathf.Max(bandMinY, bandMaxY));
-        UpdateDepth(targetY);
+        locomotion.UpdateDepth(moveTransform, targetY, depthLerpSpeed, dt);
     }
 
-    private void HandleAttackState()
+    private void HandleAttackState(float dt)
     {
-        lungeTimer -= Time.deltaTime;
-        float dt = Mathf.Max(Time.deltaTime, 0.0001f);
+        Transform moveTransform = ActiveMoveTransform;
+        lungeTimer -= dt;
 
-        // Small homing during the lunge so a slightly moving player can still be caught
+        Vector3? playerCenterOpt = null;
         if (playerTransform != null)
         {
-            Vector3 toPlayerXZ = GetPlayerCenter() - moveTransform.position;
-            toPlayerXZ.y = 0f;
-            if (toPlayerXZ.sqrMagnitude > 0.01f)
-            {
-                headingRotation = Quaternion.RotateTowards(headingRotation, Quaternion.LookRotation(toPlayerXZ.normalized, Vector3.up), 120f * dt);
-                moveTransform.rotation = headingRotation;
-            }
+            Vector3 playerCenter = SharkPlayerSensor.GetPlayerCenter(playerTransform, playerCenterHeight);
+            playerCenterOpt = playerCenter;
 
-            GetSafeVerticalBand(out float bandMinY, out float bandMaxY);
-            UpdateDepth(Mathf.Clamp(GetPlayerCenter().y, bandMinY, Mathf.Max(bandMinY, bandMaxY)));
+            SharkWaterSettings waterSettings = BuildWaterSettings();
+            SharkWaterNavigator.GetSafeVerticalBand(
+                moveTransform.position, waterBody, waterLevelTransform, waterSettings,
+                rigSetup.BodyHalfHeight, obstacleLayerMask, out float bandMinY, out float bandMaxY);
+            locomotion.UpdateDepth(moveTransform, Mathf.Clamp(playerCenter.y, bandMinY, Mathf.Max(bandMinY, bandMaxY)), depthLerpSpeed, dt);
         }
 
-        // Forward burst lunge strictly along transform.forward
-        moveTransform.position += moveTransform.forward * (lungeSpeed * dt);
+        locomotion.ExecuteLungeMovement(moveTransform, rigSetup.RootRigidbody, playerCenterOpt, lungeSpeed, drawDebugRays, dt);
 
-        // Bite lands once per lunge, only on real contact with nothing in between
         if (!hasBittenThisLunge && playerTransform != null && IsPlayerInWater()
-            && GetMouthDistanceToPlayer() <= biteRadius && HasLineOfSightToPlayer())
+            && SharkPlayerSensor.GetMouthDistanceToPlayer(moveTransform, rigSetup.BodyLength, playerTransform, playerCenterHeight) <= biteRadius
+            && SharkPlayerSensor.HasLineOfSightToPlayer(moveTransform, playerTransform, playerCenterHeight, obstacleLayerMask))
         {
             hasBittenThisLunge = true;
             Debug.Log($"<color=red><b>[SharkAI] Bite hit! -{attackDamage} HP</b></color>", this);
             playerTransform.SendMessage("TakeDamage", (float)attackDamage, SendMessageOptions.DontRequireReceiver);
         }
 
-        if (rootRb != null && !rootRb.isKinematic)
-        {
-#if UNITY_6000_0_OR_NEWER
-            rootRb.linearVelocity = moveTransform.forward * lungeSpeed;
-#else
-            rootRb.velocity = moveTransform.forward * lungeSpeed;
-#endif
-        }
-
-        Vector3 currentPos = moveTransform.position;
-        measuredVelocity = (currentPos - previousPosition) / dt;
-        previousPosition = currentPos;
-
-        if (drawDebugRays)
-        {
-            Debug.DrawRay(moveTransform.position, moveTransform.forward * 3.0f, Color.cyan);
-            Debug.DrawRay(moveTransform.position + Vector3.up * 0.05f, measuredVelocity, Color.yellow);
-        }
-
-        // When lunge completes, swim on past the player briefly, then come back around for another pass
         if (lungeTimer <= 0f)
         {
             SwitchState(SharkState.Chase);
@@ -942,7 +540,6 @@ public class SharkAI : MonoBehaviour
     private void SwitchState(SharkState newState)
     {
         if (currentState == newState) return;
-
         currentState = newState;
 
         switch (currentState)
@@ -960,273 +557,61 @@ public class SharkAI : MonoBehaviour
                 Debug.Log("<color=red><b>[SharkAI] Bite Attack Lunge!</b></color>", this);
                 lungeTimer = lungeDuration;
                 attackCooldownTimer = attackCooldown;
-                hasBittenThisLunge = false; // damage is applied in HandleAttackState on contact
+                hasBittenThisLunge = false;
                 break;
         }
     }
 
+    private void ActivateShark()
+    {
+        Transform moveTransform = ActiveMoveTransform;
+        isActive = true;
+        rigSetup.SetVisible(true);
+
+        SharkWaterSettings waterSettings = BuildWaterSettings();
+        SharkWaterNavigator.GetSafeVerticalBand(
+            moveTransform.position, waterBody, waterLevelTransform, waterSettings,
+            rigSetup.BodyHalfHeight, obstacleLayerMask, out float minY, out float maxY);
+
+        Vector3 pos = moveTransform.position;
+        pos.y = (minY <= maxY) ? Mathf.Lerp(minY, maxY, 0.4f) : (minY + maxY) * 0.5f;
+        moveTransform.position = pos;
+        locomotion.ResetPositionTracking(pos);
+
+        SwitchState(SharkState.Patrol);
+        PickNewPatrolTarget();
+        Debug.Log($"[SharkAI] Water is {SharkWaterNavigator.GetWaterDepth(ref waterBody):F1}m deep. Shark is now active.", this);
+    }
+
     #endregion
 
-    #region Layer 1 & Layer 2: Safe Volume Target Generation & Hard Position Clamping
+    #region Public API
 
     /// <summary>
-    /// Layer 1: Computes random targets strictly inside the water's world-space bounds shrunk by margins.
-    /// Recomputes target Y every time a target is picked so it respects the rising water surface.
+    /// Computes a new patrol target strictly inside the water's safe volume or along waypoints.
     /// </summary>
     public void PickNewPatrolTarget()
     {
         retargetTimer = retargetInterval;
-
-        // 1. Random wander within WaterBody volume (no waypoints needed)
-        if (useRandomWander && waterBody != null)
-        {
-            Bounds b = waterBody.GetWaterBounds();
-            float minX = b.min.x + marginXZ;
-            float maxX = b.max.x - marginXZ;
-            float minZ = b.min.z + marginXZ;
-            float maxZ = b.max.z - marginXZ;
-
-            if (minX > maxX)
-            {
-                float midX = (b.min.x + b.max.x) * 0.5f;
-                minX = midX;
-                maxX = midX;
-            }
-            if (minZ > maxZ)
-            {
-                float midZ = (b.min.z + b.max.z) * 0.5f;
-                minZ = midZ;
-                maxZ = midZ;
-            }
-
-            float randX = Random.Range(minX, maxX);
-            float randZ = Random.Range(minZ, maxZ);
-
-            // Recompute target Y between (floor top + floorMargin) and (water surface - surfaceMargin)
-            targetDepthNormalized = Random.Range(minPatrolDepth, maxPatrolDepth);
-            float targetY = GetCurrentPatrolTargetY();
-
-            currentPatrolTarget = new Vector3(randX, targetY, randZ);
-            return;
-        }
-
-        // 2. Fallback to waypoints if random wander is disabled and waypoints are provided
-        if (!useRandomWander && waypoints != null && waypoints.Length > 0)
-        {
-            AdvanceToNextWaypoint();
-            if (waypoints[currentWaypointIndex] != null)
-            {
-                currentPatrolTarget = waypoints[currentWaypointIndex].position;
-                if (waterBody != null)
-                {
-                    float bot = waterBody.FloorY + floorMargin;
-                    float top = GetMaxAllowedY();
-                    targetDepthNormalized = (top > bot) ? Mathf.Clamp01((currentPatrolTarget.y - bot) / (top - bot)) : 0.5f;
-                }
-                return;
-            }
-        }
-
-        // 3. Fallback forward target if no WaterBody or waypoints
-        targetDepthNormalized = Random.Range(minPatrolDepth, maxPatrolDepth);
-        currentPatrolTarget = moveTransform.position + moveTransform.forward * 10f;
+        SharkWaterSettings waterSettings = BuildWaterSettings();
+        waterNavigator.PickNewPatrolTarget(
+            ActiveMoveTransform,
+            waterBody,
+            waterLevelTransform,
+            waterSettings,
+            rigSetup.BodyHalfHeight,
+            obstacleLayerMask,
+            useRandomWander,
+            waypoints
+        );
     }
-
-    /// <summary>
-    /// Evaluates current world Y target depth according to current rising water surface elevation.
-    /// Kept between (floor top + floorMargin) and (current water surface - surfaceMargin).
-    /// </summary>
-    private float GetCurrentPatrolTargetY()
-    {
-        if (waterBody != null)
-        {
-            // Uses the local band so targets stay between this room's floor and ceiling
-            GetSafeVerticalBand(out float minY, out float maxY);
-
-            if (minY < maxY)
-            {
-                return Mathf.Lerp(minY, maxY, targetDepthNormalized);
-            }
-            return (minY + maxY) * 0.5f;
-        }
-
-        return GetMaxAllowedY();
-    }
-
-    /// <summary>
-    /// Vertical range the shark's center may occupy at its current XZ position:
-    /// above the nearest floor below (furniture/floor slab on the obstacle layer, or the water floor)
-    /// and below both the water surface and the nearest ceiling/slab above.
-    /// This keeps the shark from swimming through building floors as the water rises.
-    /// </summary>
-    private void GetSafeVerticalBand(out float minY, out float maxY)
-    {
-        Vector3 pos = moveTransform.position;
-        float surface = GetWaterLevel();
-
-        minY = (waterBody != null ? waterBody.FloorY : surface - 50f) + floorMargin;
-        maxY = surface - surfaceMargin;
-
-        const float probeDistance = 60f;
-
-        if (Physics.Raycast(pos, Vector3.down, out RaycastHit floorHit, probeDistance, obstacleLayerMask, QueryTriggerInteraction.Ignore))
-        {
-            minY = Mathf.Max(minY, floorHit.point.y + Mathf.Max(floorMargin, bodyHalfHeight));
-        }
-
-        if (Physics.Raycast(pos, Vector3.up, out RaycastHit ceilingHit, probeDistance, obstacleLayerMask, QueryTriggerInteraction.Ignore))
-        {
-            maxY = Mathf.Min(maxY, ceilingHit.point.y - (bodyHalfHeight + 0.2f));
-        }
-    }
-
-    /// <summary>
-    /// Current water depth (surface height above the water floor).
-    /// </summary>
-    private float GetWaterDepth()
-    {
-        if (waterBody == null) waterBody = WaterBody.Instance;
-        return waterBody != null ? waterBody.CurrentHeight : 0f;
-    }
-
-    private void ActivateShark()
-    {
-        isActive = true;
-        SetSharkVisible(true);
-
-        // Start at a safe depth right where it was placed, then begin patrolling
-        GetSafeVerticalBand(out float minY, out float maxY);
-        Vector3 pos = moveTransform.position;
-        pos.y = (minY <= maxY) ? Mathf.Lerp(minY, maxY, 0.4f) : (minY + maxY) * 0.5f;
-        moveTransform.position = pos;
-        previousPosition = pos;
-
-        SwitchState(SharkState.Patrol);
-        PickNewPatrolTarget();
-        Debug.Log($"[SharkAI] Water is {GetWaterDepth():F1}m deep. Shark is now active.", this);
-    }
-
-    private void SetSharkVisible(bool visible)
-    {
-        if (cachedRenderers == null) return;
-        foreach (Renderer r in cachedRenderers)
-        {
-            if (r != null) r.enabled = visible;
-        }
-    }
-
-    private Vector3 GetPlayerCenter()
-    {
-        // Scales with the player (the player prefab is scaled 2x)
-        return playerTransform.position + Vector3.up * (playerCenterHeight * Mathf.Max(0.1f, playerTransform.lossyScale.y));
-    }
-
-    private Vector3 GetMouthPosition()
-    {
-        return moveTransform.position + moveTransform.forward * (bodyLength * 0.45f);
-    }
-
-    private float GetMouthDistanceToPlayer()
-    {
-        return Vector3.Distance(GetMouthPosition(), GetPlayerCenter());
-    }
-
-    private bool IsFacingPlayer()
-    {
-        Vector3 toPlayer = GetPlayerCenter() - moveTransform.position;
-        toPlayer.y = 0f;
-        Vector3 forward = moveTransform.forward;
-        forward.y = 0f;
-        if (toPlayer.sqrMagnitude < 0.01f) return true;
-        return Vector3.Angle(forward, toPlayer) <= attackFacingAngle;
-    }
-
-    /// <summary>
-    /// True when no wall/floor/furniture on the obstacle layer is between the shark and the player.
-    /// </summary>
-    private bool HasLineOfSightToPlayer()
-    {
-        if (playerTransform == null) return false;
-        return !Physics.Linecast(moveTransform.position, GetPlayerCenter(), obstacleLayerMask, QueryTriggerInteraction.Ignore);
-    }
-
-    /// <summary>
-    /// Layer 2: Hard-clamps the shark's position every frame to the safe bounds (X, Y, Z).
-    /// Guarantees the shark cannot leave the pool, penetrate the floor, or poke through the ceiling/platform.
-    /// Y strictly follows the rising water: lower limit = floor top + floorMargin, upper limit = current surface - surfaceMargin.
-    /// </summary>
-    private void HardClampPositionToSafeBounds()
-    {
-        if (moveTransform == null) return;
-
-        Vector3 pos = moveTransform.position;
-
-        if (waterBody != null)
-        {
-            Bounds b = waterBody.GetWaterBounds();
-
-            float minX = b.min.x + marginXZ;
-            float maxX = b.max.x - marginXZ;
-            float minZ = b.min.z + marginXZ;
-            float maxZ = b.max.z - marginXZ;
-
-            // Y: between local floor and min(local ceiling, water surface)
-            GetSafeVerticalBand(out float minY, out float maxY);
-
-            if (minX <= maxX)
-                pos.x = Mathf.Clamp(pos.x, minX, maxX);
-            else
-                pos.x = (b.min.x + b.max.x) * 0.5f;
-
-            if (minZ <= maxZ)
-                pos.z = Mathf.Clamp(pos.z, minZ, maxZ);
-            else
-                pos.z = (b.min.z + b.max.z) * 0.5f;
-
-            // Rise smoothly over furniture/floors instead of snapping, but never above the ceiling/surface
-            if (pos.y < minY)
-                pos.y = Mathf.MoveTowards(pos.y, minY, 3.0f * Time.deltaTime);
-            if (pos.y > maxY)
-                pos.y = maxY;
-        }
-        else
-        {
-            float waterY = (waterLevelTransform != null) ? waterLevelTransform.position.y : waterSurfaceY;
-            float maxY = waterY - surfaceMargin;
-            if (pos.y > maxY) pos.y = maxY;
-        }
-
-        moveTransform.position = pos;
-    }
-
-    /// <summary>
-    /// Smoothly Lerps the shark's Y to target depth and tracks vertical velocity for natural pitch tilting.
-    /// </summary>
-    private void UpdateDepth(float targetY)
-    {
-        Vector3 pos = moveTransform.position;
-        float prevY = pos.y;
-        float newY = Mathf.Lerp(pos.y, targetY, depthLerpSpeed * Time.deltaTime);
-        pos.y = newY;
-        moveTransform.position = pos;
-
-        // Calculate vertical velocity for pitch tilting
-        float dt = Mathf.Max(Time.deltaTime, 0.0001f);
-        verticalVelocity = (newY - prevY) / dt;
-    }
-
-    #endregion
-
-    #region Water Boundaries & Anti-Flight Queries
 
     /// <summary>
     /// Gets the world Y coordinate of the water surface.
     /// </summary>
     public float GetWaterLevel()
     {
-        if (waterBody != null) return waterBody.CurrentWaterY;
-        if (WaterBody.Instance != null) return WaterBody.Instance.CurrentWaterY;
-        return (waterLevelTransform != null) ? waterLevelTransform.position.y : waterSurfaceY;
+        return SharkWaterNavigator.GetWaterLevel(waterBody, waterLevelTransform, waterSurfaceY);
     }
 
     /// <summary>
@@ -1234,324 +619,115 @@ public class SharkAI : MonoBehaviour
     /// </summary>
     public float GetMaxAllowedY()
     {
-        return GetWaterLevel() - surfaceMargin;
+        return SharkWaterNavigator.GetMaxAllowedY(waterBody, waterLevelTransform, waterSurfaceY, surfaceMargin);
     }
 
     /// <summary>
     /// Checks whether the player is currently submerged or swimming in the water.
-    /// Tests just above the player's feet, so a player standing in flooded water on the floor counts
-    /// (a point below the feet would be under the floor and never count as in the water).
     /// </summary>
     public bool IsPlayerInWater()
     {
-        if (playerTransform == null) return false;
-
-        if (waterBody != null)
-        {
-            return waterBody.IsPositionUnderwater(playerTransform.position + Vector3.up * 0.05f);
-        }
-        if (WaterBody.Instance != null)
-        {
-            return WaterBody.Instance.IsPositionUnderwater(playerTransform.position + Vector3.up * 0.05f);
-        }
-
-        float waterCeiling = GetWaterLevel() + playerWaterTolerance;
-        return playerTransform.position.y <= waterCeiling;
+        return SharkWaterNavigator.IsPlayerInWater(playerTransform, waterBody, waterLevelTransform, waterSurfaceY, playerWaterTolerance);
     }
 
     #endregion
 
-    #region Turning & Orientation
+    #region Settings Builders
 
-    /// <summary>
-    /// Executes fish-like steering and movement:
-    /// A. Always moves strictly along the forward facing direction (zero sideways slip).
-    /// B. Limits turning radius using body length: maxTurnRate (deg/s) = (speed / minTurnRadius) * Rad2Deg.
-    /// C. Slows down into sharp turns (interpolating between minSpeed and cruiseSpeed based on turn angle).
-    /// D. Steers toward smoothedDirection (no snapping).
-    /// E. Banks visual mesh child into the turn (up to bankAmount degrees).
-    /// </summary>
-    private void ExecuteFishMovement(float targetCruiseSpeed, float targetMinSpeed, float minTurnRateDeg = 0f)
+    private SharkWaterSettings BuildWaterSettings()
     {
-        float dt = Mathf.Max(Time.deltaTime, 0.0001f);
+        return new SharkWaterSettings(
+            marginXZ,
+            floorMargin,
+            surfaceMargin,
+            minPatrolDepth,
+            maxPatrolDepth,
+            waterSurfaceY,
+            playerWaterTolerance
+        );
+    }
 
-        // Dynamically update minTurnRadius to allow live Inspector tweaking
-        minTurnRadius = bodyLength * Mathf.Max(minTurnRadiusMultiplier, 0.2f);
+    private SharkMovementSettings BuildMovementSettings()
+    {
+        return new SharkMovementSettings(
+            rigSetup.BodyLength,
+            minTurnRadiusMultiplier,
+            speedAcceleration,
+            bankAmount,
+            bankSmoothTime,
+            turnSmoothTime,
+            allowPitchTilt,
+            maxPitchAngle,
+            pitchStrength,
+            pitchSmoothTime,
+            drawDebugRays
+        );
+    }
 
-        // 1. Angle between forward and desired direction on XZ plane
-        Vector3 forwardXZ = moveTransform.forward;
-        forwardXZ.y = 0.0f;
-        if (forwardXZ.sqrMagnitude > 0.0001f) forwardXZ.Normalize();
-        else forwardXZ = Vector3.forward;
+    private SharkTailGait BuildTailGait()
+    {
+        float turnBoost = 1.0f + Mathf.Abs(locomotion.CurrentTurn) * 0.35f;
+        float shaderFreq = (currentState == SharkState.Patrol ? idleWaveSpeed : maxWaveSpeed) * turnBoost;
+        float shaderSwimSpeed = (currentState == SharkState.Patrol) ? 0.5f : 1.0f;
+        float shaderAmp = (currentState == SharkState.Patrol ? idleAmplitude : maxAmplitude) * turnBoost;
 
-        float turnAngle = Vector3.Angle(forwardXZ, smoothedDirection);
-
-        // 2. Slow down when turn is sharp: (1 - angle / 90 clamped to 0..1)
-        float straightFactor = Mathf.Clamp01(1.0f - (turnAngle / 90.0f));
-        float desiredSpeed = Mathf.Lerp(targetMinSpeed, targetCruiseSpeed, straightFactor);
-
-        // Smooth speed changes gradually
-        currentMoveSpeed = Mathf.MoveTowards(currentMoveSpeed, desiredSpeed, speedAcceleration * dt);
-
-        // 3. Dynamic max turn rate: maxTurnRate (deg/s) = (currentSpeed / minTurnRadius) * Rad2Deg
-        float effectiveRadius = Mathf.Max(minTurnRadius, 0.3f);
-        float maxTurnRateDeg = (currentMoveSpeed / effectiveRadius) * Mathf.Rad2Deg;
-        // Sharks can pivot tightly when slow: never turn slower than the minimum rate (avoids endless circling)
-        maxTurnRateDeg = Mathf.Max(maxTurnRateDeg, minTurnRateDeg);
-
-        // 4. Rotate first towards smoothed direction using max turn rate
-        Quaternion targetRotation = Quaternion.LookRotation(smoothedDirection, Vector3.up);
-        headingRotation = Quaternion.RotateTowards(headingRotation, targetRotation, maxTurnRateDeg * dt);
-
-        // Compute yaw delta for visual banking
-        float currentYaw = headingRotation.eulerAngles.y;
-        float yawDelta = Mathf.DeltaAngle(previousHeadingYaw, currentYaw);
-        previousHeadingYaw = currentYaw;
-
-        float angularVelocity = yawDelta / dt;
-        float normalizedTurn = Mathf.Clamp(angularVelocity / Mathf.Max(maxTurnRateDeg, 1.0f), -1.0f, 1.0f);
-        currentTurn = Mathf.SmoothDamp(currentTurn, normalizedTurn, ref turnVelocity, 0.15f);
-
-        // Roll into the turn on the visual mesh
-        float targetBankAngle = Mathf.Clamp(-currentTurn * bankAmount, -35.0f, 35.0f);
-        currentBank = Mathf.SmoothDamp(currentBank, targetBankAngle, ref bankVelocity, bankSmoothTime);
-
-        // Pitch tilt when ascending or descending
-        float targetPitchAngle = 0.0f;
-        if (allowPitchTilt)
+        switch (currentState)
         {
-            targetPitchAngle = Mathf.Clamp(-verticalVelocity * pitchStrength, -maxPitchAngle, maxPitchAngle);
-        }
-        currentPitch = Mathf.SmoothDamp(currentPitch, targetPitchAngle, ref pitchVelocity, pitchSmoothTime);
+            case SharkState.Attack:
+                return new SharkTailGait(1.4f, maxWaveSpeed * 1.25f, maxAmplitude * 1.2f, shaderFreq, shaderSwimSpeed, shaderAmp);
 
-        // 5. Apply rotations: Root stays on XZ steering plane (pure yaw)
-        moveTransform.rotation = headingRotation;
+            case SharkState.Chase:
+                return new SharkTailGait(1.2f, maxWaveSpeed * turnBoost, maxAmplitude * turnBoost, shaderFreq, shaderSwimSpeed, shaderAmp);
 
-        // Visual child mesh gets pitch, bank, and original model rotation offset
-        if (sharkModel != null && sharkModel != moveTransform)
-        {
-            Quaternion visualTilt = Quaternion.Euler(currentPitch, 0.0f, currentBank);
-            sharkModel.localRotation = visualTilt * initialModelLocalRotation;
-        }
-        else
-        {
-            moveTransform.rotation = headingRotation * Quaternion.Euler(currentPitch, 0.0f, currentBank);
-        }
-
-        // 6. Move forward strictly along facing direction (zero sideways slip)
-        Vector3 moveStep = moveTransform.forward * (currentMoveSpeed * dt);
-        moveTransform.position += moveStep;
-
-        if (rootRb != null && !rootRb.isKinematic)
-        {
-#if UNITY_6000_0_OR_NEWER
-            rootRb.linearVelocity = moveTransform.forward * currentMoveSpeed;
-#else
-            rootRb.velocity = moveTransform.forward * currentMoveSpeed;
-#endif
-        }
-
-        // 7. Measure actual velocity and draw debug rays
-        Vector3 currentPos = moveTransform.position;
-        measuredVelocity = (currentPos - previousPosition) / dt;
-        previousPosition = currentPos;
-
-        if (drawDebugRays)
-        {
-            // Cyan ray = forward heading, Yellow ray = actual velocity (overlap = zero slide)
-            Debug.DrawRay(moveTransform.position, moveTransform.forward * 3.0f, Color.cyan);
-            Debug.DrawRay(moveTransform.position + Vector3.up * 0.05f, measuredVelocity, Color.yellow);
+            default:
+                return new SharkTailGait(1.0f, idleWaveSpeed * turnBoost, idleAmplitude * turnBoost, shaderFreq, shaderSwimSpeed, shaderAmp);
         }
     }
 
     #endregion
 
-    #region Tail Swimming Coupling
-
-    private void UpdateTailAnimation()
-    {
-        // Increase tail wave speed & amplitude slightly when turning for a lively fish kick
-        float turnTailBoost = 1.0f + Mathf.Abs(currentTurn) * 0.35f;
-
-        // 1. CPU Procedural Tail Wave
-        if (tailWave != null)
-        {
-            tailWave.enabled = useCpuTailWave;
-            if (useCpuTailWave)
-            {
-                switch (currentState)
-                {
-                    case SharkState.Patrol:
-                        tailWave.swim = 1.0f;
-                        tailWave.speed = idleWaveSpeed * turnTailBoost;
-                        tailWave.amplitude = idleAmplitude * turnTailBoost;
-                        break;
-
-                    case SharkState.Chase:
-                        tailWave.swim = 1.2f;
-                        tailWave.speed = maxWaveSpeed * turnTailBoost;
-                        tailWave.amplitude = maxAmplitude * turnTailBoost;
-                        break;
-
-                    case SharkState.Attack:
-                        tailWave.swim = 1.4f;
-                        tailWave.speed = maxWaveSpeed * 1.25f;
-                        tailWave.amplitude = maxAmplitude * 1.2f;
-                        break;
-                }
-            }
-        }
-
-        // 2. Shader Graph Fallback
-        if (sharkRenderer != null)
-        {
-            float activeWaveFreq = (currentState == SharkState.Patrol) ? (idleWaveSpeed * turnTailBoost) : (maxWaveSpeed * turnTailBoost);
-
-            accumulatedPhase += activeWaveFreq * Time.deltaTime;
-            if (accumulatedPhase > 628.3185f)
-            {
-                accumulatedPhase -= 628.3185f;
-            }
-
-            sharkRenderer.GetPropertyBlock(propertyBlock);
-            propertyBlock.SetFloat(PhasePropId, accumulatedPhase);
-            propertyBlock.SetFloat(SwimSpeedPropId, (currentState == SharkState.Patrol) ? 0.5f : 1.0f);
-            propertyBlock.SetFloat(AmplitudePropId, useCpuTailWave ? 0f : (currentState == SharkState.Patrol ? idleAmplitude : maxAmplitude) * turnTailBoost);
-            propertyBlock.SetFloat(TurnPropId, currentTurn);
-            sharkRenderer.SetPropertyBlock(propertyBlock);
-        }
-    }
-
-    #endregion
-
-    private void AdvanceToNextWaypoint()
-    {
-        if (waypoints == null || waypoints.Length == 0) return;
-        currentWaypointIndex = (currentWaypointIndex + 1) % waypoints.Length;
-    }
-
-    private void FindPlayer()
-    {
-        // Prefer the actual player controller (tags can be set on other objects by mistake)
-        EscapeTheFlood.Player.PlayerMovement playerMovement = EscapeTheFlood.Player.PlayerMovement.Instance;
-        if (playerMovement == null) playerMovement = FindFirstObjectByType<EscapeTheFlood.Player.PlayerMovement>();
-        if (playerMovement != null)
-        {
-            playerTransform = playerMovement.transform;
-            return;
-        }
-
-        if (!string.IsNullOrEmpty(playerTag))
-        {
-            GameObject playerObj = GameObject.FindWithTag(playerTag);
-            if (playerObj != null)
-            {
-                playerTransform = playerObj.transform;
-            }
-        }
-    }
-
-    #region Diagnostics
+    #region Diagnostics & Gizmos
 
     [ContextMenu("Run Swim Debug Checklist")]
     public void RunDebugChecklist()
     {
-        Debug.Log("<color=cyan><b>[SharkAI] === SHARK SWIM DIAGNOSTIC CHECKLIST ===</b></color>", this);
-        Debug.Log($"[SharkAI] Current State: {currentState} | Water Surface Y: {GetWaterLevel():F2} | Max Allowed Y: {GetMaxAllowedY():F2}", this);
-        Debug.Log($"[SharkAI] Random Wander: {useRandomWander} | Depth Target: {targetDepthNormalized:P0} | Current Target: {currentPatrolTarget}", this);
-        Debug.Log($"[SharkAI] Margins -> XZ: {marginXZ:F1}, Floor: {floorMargin:F1}, Surface: {surfaceMargin:F1}", this);
-        Debug.Log($"[SharkAI] Obstacle LayerMask Value: {obstacleLayerMask.value}", this);
-
-        if (playerTransform != null)
-        {
-            Debug.Log($"[SharkAI] Player found: '{playerTransform.name}' (In Water: {IsPlayerInWater()})", playerTransform);
-        }
-        else
-        {
-            Debug.LogWarning($"[SharkAI] No GameObject with tag '{playerTag}' currently found in scene.", this);
-        }
-
-        if (waterBody != null)
-        {
-            Debug.Log($"[SharkAI] WaterBody active: '{waterBody.name}' (Rising: {waterBody.IsRising}, RiseSpeed: {waterBody.RiseSpeed:F2}, FloorY: {waterBody.FloorY:F2}, MaxHeight: {waterBody.MaxHeight:F2})", waterBody);
-        }
-
-        if (tailWave != null)
-        {
-            Debug.Log($"[SharkAI] SharkTailWave is ACTIVE on '{tailWave.gameObject.name}'.", tailWave);
-        }
-
-        Debug.Log("<color=cyan><b>[SharkAI] === DIAGNOSTIC CHECKLIST COMPLETE ===</b></color>", this);
+        SharkWaterSettings waterSettings = BuildWaterSettings();
+        SharkDiagnostics.LogChecklist(
+            this,
+            currentState.ToString(),
+            GetWaterLevel(),
+            GetMaxAllowedY(),
+            useRandomWander,
+            waterNavigator.TargetDepthNormalized,
+            CurrentPatrolTarget,
+            waterSettings,
+            obstacleLayerMask,
+            playerTransform,
+            playerTag,
+            IsPlayerInWater(),
+            waterBody,
+            tailWave
+        );
     }
-
-    #endregion
 
     private void OnDrawGizmosSelected()
     {
-        Transform t = (moveTransform != null) ? moveTransform : transform;
-
-        // Forward heading ray
-        Gizmos.color = Color.blue;
-        Gizmos.DrawRay(t.position, t.forward * 3.5f);
-
-        // Smoothed Desired Direction & Min Turn Radius (Cyan)
-        if (drawDebugRays)
-        {
-            Gizmos.color = Color.cyan;
-            Gizmos.DrawRay(t.position, smoothedDirection * 3.5f);
-
-            Gizmos.color = new Color(0f, 1f, 1f, 0.35f);
-            Gizmos.DrawWireSphere(t.position, minTurnRadius);
-        }
-
-        // Arrival distance
-        Gizmos.color = Color.green;
-        Gizmos.DrawWireSphere(t.position, arrivalDistance);
-
-        // Current patrol target & line to it (in full 3D)
-        Gizmos.color = Color.magenta;
-        Gizmos.DrawWireSphere(currentPatrolTarget, 0.6f);
-        Gizmos.DrawLine(t.position, currentPatrolTarget);
-
-        // Player Detection Radius (Yellow)
-        Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(t.position, detectionRadius);
-
-        // Lose Sight Radius (Orange)
-        Gizmos.color = new Color(1f, 0.5f, 0f, 0.8f);
-        Gizmos.DrawWireSphere(t.position, loseSightRadius);
-
-        // Attack Range (Red)
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(t.position + t.forward * (bodyLength * 0.45f), attackRange);
-
-        // Safe Volume Boundary (Green wireframe)
-        if (waterBody != null)
-        {
-            Bounds wb = waterBody.GetWaterBounds();
-            Gizmos.color = new Color(0f, 0.7f, 1f, 0.25f);
-            Gizmos.DrawWireCube(wb.center, wb.size);
-
-            float minX = wb.min.x + marginXZ;
-            float maxX = wb.max.x - marginXZ;
-            float minZ = wb.min.z + marginXZ;
-            float maxZ = wb.max.z - marginXZ;
-            float minY = wb.min.y + floorMargin;
-            float maxY = waterBody.CurrentWaterY - surfaceMargin;
-
-            Vector3 safeCenter = new Vector3(
-                (minX + maxX) * 0.5f,
-                (minY + maxY) * 0.5f,
-                (minZ + maxZ) * 0.5f
-            );
-            Vector3 safeSize = new Vector3(
-                Mathf.Max(0.5f, maxX - minX),
-                Mathf.Max(0.5f, maxY - minY),
-                Mathf.Max(0.5f, maxZ - minZ)
-            );
-
-            Gizmos.color = new Color(0.1f, 1f, 0.3f, 0.6f);
-            Gizmos.DrawWireCube(safeCenter, safeSize);
-        }
+        SharkWaterSettings waterSettings = BuildWaterSettings();
+        SharkDiagnostics.DrawSelectedGizmos(
+            ActiveMoveTransform,
+            drawDebugRays,
+            locomotion.SmoothedDirection,
+            locomotion.MinTurnRadius,
+            arrivalDistance,
+            CurrentPatrolTarget,
+            detectionRadius,
+            loseSightRadius,
+            rigSetup.BodyLength,
+            attackRange,
+            waterBody,
+            waterSettings
+        );
     }
+
+    #endregion
 }
