@@ -41,7 +41,7 @@
 - **Win Condition:** Player reaches the rooftop and collides with the helicopter rescue trigger volume (WinTrigger), activating the victory screen.
 - **Lose Conditions:**
     - **Asphyxiation (Drowning):** Breath meter reaches 0% while submerged underwater, causing rapid continuous drowning damage until health reaches 0.
-    - **Shark Fatality:** Shark successfully executes bite attacks (35 HP per bite) reducing player health from 100 to 0.
+    - **Shark Fatality:** Shark successfully executes bite attacks (25 HP per bite) reducing player health from 100 to 0.
 
 
 ## 2. Storyline, Setting & Zone Progression

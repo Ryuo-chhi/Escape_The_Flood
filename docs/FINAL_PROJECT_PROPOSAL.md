@@ -6,7 +6,8 @@
 **Lecturer:** Dr. VA Hongly  
 **Team:** Group 3  
 **GitHub Repository:** https://github.com/Ryuo-chhi/Escape_The_Flood  
-**Submission Deadline:** December 23, 2026 | **Presentation:** December 24–25, 2026
+**Proposal Deadline:** December 6, 2026 (via [elearning.cadt.edu.kh](https://elearning.cadt.edu.kh/))  
+**Final Submission Deadline:** December 23, 2026 | **Presentation:** December 24–25, 2026
 
 > **Project Continuity Note:** Per course guidelines (FAQ Q5), this final project expands our Midterm prototype (*Escape the Flooded Building*) into a complete, polished 3D game by adding a full audio system, underwater visual effects and lighting polish, and refined enemy AI.
 
@@ -157,7 +158,7 @@ flowchart LR
 
 | Week / Phase | Milestone Focus | Key Deliverables & Weekly Check-In |
 | :--- | :--- | :--- |
-| **Week 6 (Current)** | Proposal & Audio Setup | Submit Final Proposal (GDD); source legal SFX/ambience; build `AudioManager.cs`. |
+| **Week 6 (Current — Due Dec 6)** | Proposal & Audio Setup | Submit Final Proposal (GDD) by **Dec 6, 2026** via [elearning.cadt.edu.kh](https://elearning.cadt.edu.kh/); source legal SFX/ambience; build `AudioManager.cs`. |
 | **Week 7** | Iteration — Underwater VFX & Audio | Hook up all gameplay/UI SFX; implement underwater URP Volume (fog/tint/vignette) and splash/bubble particles. |
 | **Week 8** | Iteration — Lighting & AI Polish | Refine interior-to-rooftop lighting mood; tune `SharkAI` behavior and animation polish; balance water speed. |
 | **Week 9** | Alpha Build & Bug Sweep | Cut internal Alpha standalone build; full basement-to-roof playtests; fix collision/camera/UI edge cases. |
