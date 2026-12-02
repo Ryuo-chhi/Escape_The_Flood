@@ -221,7 +221,7 @@ namespace EscapeTheFlood.Player
                 verticalVelocity.y = Mathf.Clamp(verticalVelocity.y, -2f, 1f);
             }
 
-            if (animator != null)
+            if (HasActiveAnimator)
             {
                 animator.SetBool(IsSwimmingHash, isUnderwater);
             }
@@ -466,9 +466,12 @@ namespace EscapeTheFlood.Player
 #endif
         }
 
+        private bool HasActiveAnimator =>
+            animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null;
+
         private void UpdateAnimator(Vector2 input)
         {
-            if (animator == null) return;
+            if (!HasActiveAnimator) return;
             animator.SetFloat(SpeedHash, input.magnitude * (isUnderwater ? swimSpeed : moveSpeed));
             animator.SetBool(IsGroundedHash, isUnderwater || characterController.isGrounded);
         }

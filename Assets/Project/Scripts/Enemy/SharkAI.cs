@@ -384,15 +384,17 @@ public class SharkAI : MonoBehaviour
 
         locomotion.UpdateSmoothedDirection(rawDesired, directionSmoothTime, dt);
         SharkMovementSettings movementSettings = BuildMovementSettings();
+        float speedMult = Mathf.Lerp(1.0f, obstacleSlowdown, obstacleCloseness);
+        float turnMult = Mathf.Lerp(1.0f, obstacleTurnMultiplier, obstacleCloseness);
         locomotion.ExecuteFishMovement(
             moveTransform,
             rigSetup.SharkModel,
             rigSetup.InitialModelLocalRotation,
             rigSetup.RootRigidbody,
             movementSettings,
-            cruiseSpeed,
-            minSpeed,
-            turnSpeed * 0.5f,
+            cruiseSpeed * speedMult,
+            minSpeed * speedMult,
+            (turnSpeed * 0.5f) * turnMult,
             dt
         );
 
@@ -477,20 +479,24 @@ public class SharkAI : MonoBehaviour
             Vector3 forwardXZ = moveTransform.forward;
             forwardXZ.y = 0f;
             Vector3 rawDesired = SharkObstacleAvoidance.ComputeDesiredDirection(
-                moveTransform, forwardXZ, obstacleLayerMask, forwardCastRadius, forwardAvoidanceDistance, out _);
+                moveTransform, forwardXZ, obstacleLayerMask, forwardCastRadius, forwardAvoidanceDistance, out float obstacleCloseness);
+            float speedMult = Mathf.Lerp(1.0f, obstacleSlowdown, obstacleCloseness);
+            float turnMult = Mathf.Lerp(1.0f, obstacleTurnMultiplier, obstacleCloseness);
             locomotion.UpdateSmoothedDirection(rawDesired, directionSmoothTime, dt);
             locomotion.ExecuteFishMovement(
                 moveTransform, rigSetup.SharkModel, rigSetup.InitialModelLocalRotation, rigSetup.RootRigidbody,
-                movementSettings, chaseSpeed, chaseSpeed * 0.6f, chaseTurnSpeed, dt);
+                movementSettings, chaseSpeed * speedMult, (chaseSpeed * 0.6f) * speedMult, chaseTurnSpeed * turnMult, dt);
         }
         else
         {
             Vector3 rawDesired = SharkObstacleAvoidance.ComputeDesiredDirection(
-                moveTransform, toPlayerXZ, obstacleLayerMask, forwardCastRadius, forwardAvoidanceDistance, out _);
+                moveTransform, toPlayerXZ, obstacleLayerMask, forwardCastRadius, forwardAvoidanceDistance, out float obstacleCloseness);
+            float speedMult = Mathf.Lerp(1.0f, obstacleSlowdown, obstacleCloseness);
+            float turnMult = Mathf.Lerp(1.0f, obstacleTurnMultiplier, obstacleCloseness);
             locomotion.UpdateSmoothedDirection(rawDesired, directionSmoothTime, dt);
             locomotion.ExecuteFishMovement(
                 moveTransform, rigSetup.SharkModel, rigSetup.InitialModelLocalRotation, rigSetup.RootRigidbody,
-                movementSettings, chaseSpeed, minSpeed, chaseTurnSpeed, dt);
+                movementSettings, chaseSpeed * speedMult, minSpeed * speedMult, chaseTurnSpeed * turnMult, dt);
         }
 
         SharkWaterSettings waterSettings = BuildWaterSettings();

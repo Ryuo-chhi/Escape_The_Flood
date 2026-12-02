@@ -42,7 +42,7 @@ namespace EscapeTheFlood.Enemy
         private static readonly int AmplitudePropId = Shader.PropertyToID("_Amplitude");
         private static readonly int TurnPropId = Shader.PropertyToID("_Turn");
 
-        private readonly MaterialPropertyBlock propertyBlock = new MaterialPropertyBlock();
+        private MaterialPropertyBlock propertyBlock;
         private float accumulatedPhase;
 
         /// <summary>
@@ -73,6 +73,11 @@ namespace EscapeTheFlood.Enemy
                 if (accumulatedPhase > 628.3185f)
                 {
                     accumulatedPhase -= 628.3185f;
+                }
+
+                if (propertyBlock == null)
+                {
+                    propertyBlock = new MaterialPropertyBlock();
                 }
 
                 sharkRenderer.GetPropertyBlock(propertyBlock);
