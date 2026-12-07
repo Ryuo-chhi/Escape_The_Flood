@@ -60,6 +60,10 @@ namespace EscapeTheFlood.Water
         [Tooltip("Optional reference to the child water trigger collider. If empty, will search automatically.")]
         [SerializeField] private BoxCollider waterCollider;
 
+        [Header("Water VFX & Underwater Post-Processing")]
+        [Tooltip("Automatically attaches UnderwaterVisualController and WaterVFXController if none exist in the scene.")]
+        [SerializeField] private bool autoAttachWaterVFX = true;
+
         // Events for UI and external systems
         public event Action<float> OnWaterLevelChanged;
         public event Action OnMaxWaterLevelReached;
@@ -154,6 +158,32 @@ namespace EscapeTheFlood.Water
 
             // Immediately pin bottom to floorY and align top
             ApplyWaterHeight(currentHeight);
+
+            if (autoAttachWaterVFX)
+            {
+                EnsureWaterVFXComponents();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
+        private void EnsureWaterVFXComponents()
+        {
+            if (UnderwaterVisualController.Instance == null && FindAnyObjectByType<UnderwaterVisualController>() == null)
+            {
+                gameObject.AddComponent<UnderwaterVisualController>();
+            }
+
+            if (WaterVFXController.Instance == null && FindAnyObjectByType<WaterVFXController>() == null)
+            {
+                gameObject.AddComponent<WaterVFXController>();
+            }
         }
 
         private void Update()
