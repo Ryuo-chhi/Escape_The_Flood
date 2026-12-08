@@ -103,6 +103,29 @@ namespace EscapeTheFlood.Water.Tests
             Assert.IsTrue(capturedEntry);
         }
 
+        [Test]
+        public void WaterBody_ZonePacing_IncreasesSpeedInZonesTwoAndThree()
+        {
+            // maxHeight defaults to 30f, floorY defaults to -4.16f
+            float floor = waterBody.FloorY;
+            float baseSpeed = waterBody.RiseSpeed;
+
+            // Zone 1 (< 35% of 30m)
+            waterBody.SetWaterLevel(floor + 2f);
+            Assert.AreEqual(1, waterBody.CurrentZone);
+            Assert.AreEqual(baseSpeed, waterBody.EffectiveRiseSpeed, 0.001f);
+
+            // Zone 2 (35%..70% of 30m)
+            waterBody.SetWaterLevel(floor + 15f);
+            Assert.AreEqual(2, waterBody.CurrentZone);
+            Assert.Greater(waterBody.EffectiveRiseSpeed, baseSpeed);
+
+            // Zone 3 (>= 70% of 30m)
+            waterBody.SetWaterLevel(floor + 24f);
+            Assert.AreEqual(3, waterBody.CurrentZone);
+            Assert.Greater(waterBody.EffectiveRiseSpeed, baseSpeed * 1.5f);
+        }
+
         private static void SetPrivateField(object target, string fieldName, object value)
         {
             var field = target.GetType().GetField(fieldName,
