@@ -72,7 +72,7 @@ A torrential storm causes a nearby river to breach its banks. Within minutes, fl
 
 ### Vitals & Health Model
 
-- **Health Points (HP):** 100 / 100. Depleted by shark bites (-35 HP) and drowning tick damage (-15 HP/s).
+- **Health Points (HP):** 100 / 100. Depleted by shark bites (-25 HP) and drowning tick damage (-15 HP/s).
 - **Breath Capacity:** 100%.
     - **Depletion:** When head height is below the water surface (headHeightOffset = 1.4 m), breath depletes at 10%/s (10 seconds total underwater endurance).
     - **Recovery:** When head breaks the surface, breath replenishes at 25%/s (fully restored in 4 seconds).
@@ -172,7 +172,7 @@ classDiagram
 
 ### 5.2 Enemy AI & Predator Behavior (Member 4)
 
-- **Finite State Machine:** Three operational states: Patrol (random roaming in flooded zone), Chase (accelerates toward player upon visual/proximity detection), and Attack (lunges and inflicts 35 damage with pass-through recovery).
+- **Finite State Machine:** Three operational states: Patrol (random roaming in flooded zone), Chase (accelerates toward player upon visual/proximity detection), and Attack (lunges and inflicts 25 damage with pass-through recovery).
 - **3-Layer Anti-Clipping:**
     1. Shrunk target boundary inside water volume.
     1. Strict per-frame position clamping between floor slab and ceiling.

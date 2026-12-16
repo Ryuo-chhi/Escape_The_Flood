@@ -23,15 +23,15 @@ flowchart LR
         S3["3. Prototype\nMidterm Core Loop\n(100% Done)"]
     end
 
-    subgraph P2 ["Phase 2: Active Working Zone (Weeks 6–8)"]
+    subgraph P2 ["Phase 2: Active Working Zone (Dec 2–13)"]
         direction LR
         S4["4. Iteration\nAudio, VFX, Lighting & AI\n(In Progress - CURRENT)"]
     end
 
-    subgraph P3 ["Phase 3: Final Delivery (Weeks 9–10)"]
+    subgraph P3 ["Phase 3: Final Delivery (Dec 14–25)"]
         direction LR
-        S5["5. Alpha Build\nPlaytest & Bug Sweep\n(Week 9)"]
-        S6["6. Final Build\nPolish & Packaging\n(Week 10)"]
+        S5["5. Alpha Build\nPlaytest & Bug Sweep\n(Dec 14–17)"]
+        S6["6. Final Build\nPolish & Packaging\n(Dec 18–23)"]
         S7["7. Presentation\nSubmission & Demo\n(Dec 23–25)"]
     end
 
@@ -54,18 +54,18 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    subgraph Step4 ["Step 4: Active Team Iterations (Weeks 6–8)"]
+    subgraph Step4 ["Step 4: Active Team Iterations (Dec 2–13)"]
         M1["Kheng Sokthearith (Leader / Coder)\nAudioManager, Player/Camera & Scene Flow"]
         M2["Yeat David (Designer)\nZones 1–3 Layout, Materials & Lighting Mood"]
         M3["Thang Saoly (Coder / VFX)\nWaterBody, Underwater URP Volume & Particles"]
         M4["Tiek Chhunhour (Coder / Anim / QA)\nSharkAI Polish, Tail Anim & WinTrigger QA"]
     end
 
-    subgraph Step5 ["Step 5: Alpha Build (Week 9)"]
+    subgraph Step5 ["Step 5: Alpha Build (Dec 14–17)"]
         Alpha["Internal Standalone Playable Build\nEnd-to-End Basement-to-Roof Playtest\nCollision, Camera & UI Bug Sweep"]
     end
 
-    subgraph Step6 ["Step 6: Final Build (Week 10)"]
+    subgraph Step6 ["Step 6: Final Build (Dec 18–23)"]
         Final["Production Polish & Packaging\nPerformance Check & Control Tuning\nWindows (.exe) & macOS (.app) / Linux Builds"]
     end
 
@@ -93,17 +93,16 @@ flowchart TD
 
 ---
 
-## 📅 Weekly Milestones Schedule
+## 📅 Actual Milestones Schedule (Dec 2 – Dec 25, 2026)
 
-| Week / Date | Process Step | Milestone Focus | Key Deliverables & Weekly Check-In |
+| Date Window | Process Step | Milestone Focus | Key Deliverables & Team Check-In |
 | :--- | :--- | :--- | :--- |
-| **Week 6 (Current — Due Dec 6)** | Step 2 & Step 4 | Proposal & Audio Setup | Submit [Final Project Proposal (GDD)](./FINAL_PROJECT_PROPOSAL.md) by **Dec 6, 2026** via [elearning.cadt.edu.kh](https://elearning.cadt.edu.kh/); source legal/royalty-free SFX & ambience; build `AudioManager.cs`. |
-| **Week 7** | Step 4 | Iteration — Underwater VFX & Audio | Hook up all gameplay/UI SFX; implement `UnderwaterVisualController.cs` (URP fog/tint/low-breath vignette) and splash/bubble particles. |
-| **Week 8** | Step 4 | Iteration — Lighting & AI Polish | Refine interior-to-rooftop lighting mood; tune `SharkAI` behavior and procedural tail animation; balance water rise speed. |
-| **Week 9** | Step 5 | Alpha Build & Bug Sweep | Cut internal Alpha standalone build; full basement-to-roof playtests; fix collision, camera, and UI edge cases. |
-| **Week 10 (Prep Week)** | Step 6 | Final Build & Presentation Prep | Performance check, build Windows (`.exe`) & macOS (`.app`) / Linux executables, update `README.md`, record gameplay demo video, finalize 12-min slides. |
-| **Dec 23, 2026** | Step 7 | **Final Submission** | Submit Slide Deck (PDF/URL + demo video), GitHub URL, and compiled standalone build. |
-| **Dec 24–25, 2026** | Step 7 | **Final Presentation** | 7-minute team presentation + live/recorded gameplay demo + 5-minute Q&A. |
+| **Dec 2 – Dec 6 (Current)** | Step 2 & Step 4 | Proposal & Audio Setup | Submit [Final Project Proposal (GDD)](./FINAL_PROJECT_PROPOSAL.md) by **Sun, Dec 6, 2026** via [elearning.cadt.edu.kh](https://elearning.cadt.edu.kh/); source legal/royalty-free SFX & ambience; scaffold `AudioManager.cs`. |
+| **Dec 7 – Dec 13** | Step 4 | Iteration — Audio, Underwater VFX, Lighting & AI | Hook up all gameplay/UI SFX; implement `UnderwaterVisualController.cs` (URP blue fog/tint/low-breath vignette) & splash/bubble particles; refine interior-to-rooftop lighting mood, `SharkAI` polish, and water rise speed. |
+| **Dec 14 – Dec 17** | Step 5 | Alpha Build & Bug Sweep | Cut internal Alpha standalone build; full basement-to-roof playtests; fix collision, camera, shark, and UI/restart edge cases. |
+| **Dec 18 – Dec 20** | Step 6 | Final Build Polish & Packaging | Performance check, control feel tuning, material consistency across Zones 1–3, and package Windows (`.exe`) & macOS (`.app`) / Linux executables. |
+| **Dec 21 – Dec 23** | Step 6 & Step 7 | Final Packaging & **Submission (Due Dec 23)** | Update `README.md`, record 2–3 min gameplay demo video, finalize 12-min slides, and submit Slide Deck (PDF/URL + demo video), GitHub URL, and compiled standalone build. |
+| **Dec 24 – Dec 25, 2026** | Step 7 | **Final Presentation** | 7-minute team presentation + live/recorded gameplay demo + 5-minute Q&A. |
 
 ---
 
@@ -112,7 +111,7 @@ flowchart TD
 ### Step 1: Ideation (Status: 100% Complete)
 - **Team Formed:** Group 3 (Mr. Kheng Sokthearith, Mr. Yeat David, Mr. Thang Saoly, Mr. Tiek Chhunhour).
 - **Core Concept:** 3D vertical survival platformer (*Escape the Flooded Building*) in stylized Low-Poly / Cartoon 3D (Unity URP).
-- **Core Loop:** Rising floodwater forces the homeowner up through 3 interior zones (**Zone 1:** Basement & Foyer, **Zone 2:** Living & Dining Rooms, **Zone 3:** Attic & Rooftop) to the rooftop rescue trigger (`WinTrigger` / Finish Pad) while managing health (`100 HP`), breath (`100%`), and evading a patrolling predator shark (`-35 HP` per bite).
+- **Core Loop:** Rising floodwater forces the homeowner up through 3 interior zones (**Zone 1:** Basement & Foyer, **Zone 2:** Living & Dining Rooms, **Zone 3:** Attic & Rooftop) to the rooftop rescue trigger (`WinTrigger` / Finish Pad) while managing health (`100 HP`), breath (`100%`), and evading a patrolling predator shark (`-25 HP` per bite).
 
 ### Step 2: Game Design Document / Final Proposal (Status: Ready — Due Dec 6, 2026)
 - **Submission Deadline:** **December 6, 2026** via [elearning.cadt.edu.kh](https://elearning.cadt.edu.kh/).
@@ -128,7 +127,7 @@ flowchart TD
   - Modular autonomous predator AI (`Patrol`, `Chase`, `Attack`) with 3-layer anti-clipping/obstacle avoidance and procedural tail wave ([SharkAI.cs](../Assets/Project/Scripts/Enemy/SharkAI.cs), [SharkTailWave.cs](../Assets/Project/Scripts/Enemy/SharkTailWave.cs), `Assets/Project/Scripts/Enemy/Modules/*`).
   - Rooftop victory trigger ([WinTrigger.cs](../Assets/Project/Scripts/Rescue/WinTrigger.cs)).
 
-### Step 4: Iteration (Status: In Progress — Weeks 6–8 Active Working Zone)
+### Step 4: Iteration (Status: In Progress — Dec 2–13 Active Working Zone)
 - **What is Already Done:**
   - Main Menu UI ([GameMenu.unity](../Assets/Project/Scenes/GameMenu.unity), [MainMenuController.cs](../Assets/Project/Scripts/UI/MainMenuController.cs)).
   - Real-time Player HUD ([PlayerHUD.cs](../Assets/Project/Scripts/UI/PlayerHUD.cs)) with Health, Breath, and Elapsed Timer.
@@ -149,14 +148,14 @@ flowchart TD
      - Tune `SharkAI` navigation, line-of-sight detection, pass-through bite attack timing, and procedural tail-wave animation synchronization.
      - Balance water rise speed and platforming spacing across Zones 1–3.
 
-### Step 5: Alpha Build (Status: Scheduled — Week 9)
+### Step 5: Alpha Build (Status: Scheduled — Dec 14–17)
 - **Goal:** Ship an internal playable standalone build for full team QA playtesting.
 - **Tasks:**
   - End-to-end basement-to-rooftop playtesting to verify all platforming routes, breath pacing, and shark encounters are fair and completable.
   - Bug sweep: eliminate collision traps (stairs/furniture), shark clipping edge cases, camera wall clipping, and UI/restart state bugs.
   - Cut internal standalone builds for Windows (`.exe`) and macOS (`.app`) / Linux.
 
-### Step 6: Final Build (Status: Scheduled — Week 10 Prep Week)
+### Step 6: Final Build (Status: Scheduled — Dec 18–23)
 - **Goal:** Production polish, performance validation, and release packaging.
 - **Tasks:**
   - Performance check and URP lighting/shadow optimization for smooth gameplay on target PC hardware.
@@ -187,4 +186,4 @@ flowchart TD
 | **Mr. Kheng Sokthearith** | **Leader** & Coder / Programmer | • Coordinate tasks, deadlines, and weekly lecturer check-ins<br>• Build and integrate `AudioManager.cs` (ambience, player/enemy/rescue/UI SFX)<br>• Polish `GameManager`, player controller, orbit camera, and scene flow<br>• Package final Windows & macOS / Linux standalone builds |
 | **Mr. Yeat David** | **Designer** | • Finalize 3D interior level design & furniture platforming routes (Zones 1–3)<br>• Ensure texture/material consistency across all floors<br>• Execute interior-to-rooftop lighting mood pass to guide vertical progression |
 | **Mr. Thang Saoly** | **Coder / Programmer** & VFX | • Tune rising flood simulation (`WaterBody`, `IWaterSubmergible`) and water rise speed<br>• Implement `UnderwaterVisualController.cs` (URP blue tint, depth fog, low-breath vignette)<br>• Add water entry/exit splash & underwater bubble particles; refine `CartoonWater` shader<br>• Maintain GDD, roadmap, and final `README.md` documentation |
-| **Mr. Tiek Chhunhour** | **Coder / Programmer**, Animation & Tester | • Polish autonomous `SharkAI` state machine, 3-layer obstacle avoidance, and attack timing<br>• Refine procedural tail animation (`SharkTailWave`, `SharkTailAnimator`)<br>• Verify rooftop rescue zone (`WinTrigger` / `Finish Pad`) & 3D rotor audio trigger<br>• Lead Week 9 Alpha QA playtesting and collision/camera bug sweep |
+| **Mr. Tiek Chhunhour** | **Coder / Programmer**, Animation & Tester | • Polish autonomous `SharkAI` state machine, 3-layer obstacle avoidance, and attack timing<br>• Refine procedural tail animation (`SharkTailWave`, `SharkTailAnimator`)<br>• Verify rooftop rescue zone (`WinTrigger` / `Finish Pad`) & 3D rotor audio trigger<br>• Lead Dec 14–17 Alpha QA playtesting and collision/camera bug sweep |

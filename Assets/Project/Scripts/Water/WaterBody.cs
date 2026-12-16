@@ -39,6 +39,16 @@ namespace EscapeTheFlood.Water
         [Tooltip("Current height of the water above floorY.")]
         [SerializeField] private float currentHeight = 0f;
 
+        [Header("Zone Pacing")]
+        [Tooltip("Gradually speeds up water rise as it climbs from Zone 1 -> Zone 2 -> Zone 3.")]
+        [SerializeField] private bool useZonePacing = true;
+
+        [Tooltip("Speed multiplier once water passes 35% of maxHeight (Zone 2).")]
+        [SerializeField] private float zone2Multiplier = 1.5f;
+
+        [Tooltip("Speed multiplier once water passes 70% of maxHeight (Zone 3).")]
+        [SerializeField] private float zone3Multiplier = 2.2f;
+
         [Header("Visual & Volume Setup (Optional)")]
         [Tooltip("Optional reference to separate flat surface plane transform. If unassigned and this object has a plane mesh, this object is treated as the surface.")]
         [SerializeField] private Transform surfacePlane;
@@ -59,6 +69,10 @@ namespace EscapeTheFlood.Water
         [Header("Trigger & Volume Components")]
         [Tooltip("Optional reference to the child water trigger collider. If empty, will search automatically.")]
         [SerializeField] private BoxCollider waterCollider;
+
+        [Header("Water VFX & Underwater Post-Processing")]
+        [Tooltip("Automatically attaches UnderwaterVisualController and WaterVFXController if none exist in the scene.")]
+        [SerializeField] private bool autoAttachWaterVFX = true;
 
         // Events for UI and external systems
         public event Action<float> OnWaterLevelChanged;
@@ -115,6 +129,26 @@ namespace EscapeTheFlood.Water
         public float MaxWaterY => floorY + maxHeight;
 
         /// <summary>
+        /// Current flood zone (1 = Basement, 2 = Mid floors, 3 = Attic/Roof) based on water height ratio.
+        /// </summary>
+        public int CurrentZone
+        {
+            get
+            {
+                if (maxHeight <= 0.001f) return 1;
+                float ratio = currentHeight / maxHeight;
+                if (ratio < 0.35f) return 1;
+                if (ratio < 0.70f) return 2;
+                return 3;
+            }
+        }
+
+        /// <summary>
+        /// Effective rise speed after applying Zone 1/2/3 pacing multiplier.
+        /// </summary>
+        public float EffectiveRiseSpeed => riseSpeed * GetZoneSpeedMultiplier();
+
+        /// <summary>
         /// Starting / Floor world Y level of the flood.
         /// </summary>
         public float MinWaterY => floorY;
@@ -154,6 +188,32 @@ namespace EscapeTheFlood.Water
 
             // Immediately pin bottom to floorY and align top
             ApplyWaterHeight(currentHeight);
+
+            if (autoAttachWaterVFX)
+            {
+                EnsureWaterVFXComponents();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
+        private void EnsureWaterVFXComponents()
+        {
+            if (UnderwaterVisualController.Instance == null && FindAnyObjectByType<UnderwaterVisualController>() == null)
+            {
+                gameObject.AddComponent<UnderwaterVisualController>();
+            }
+
+            if (WaterVFXController.Instance == null && FindAnyObjectByType<WaterVFXController>() == null)
+            {
+                gameObject.AddComponent<WaterVFXController>();
+            }
         }
 
         private void Update()
@@ -187,7 +247,7 @@ namespace EscapeTheFlood.Water
                 return;
             }
 
-            currentHeight += riseSpeed * deltaTime;
+            currentHeight += riseSpeed * GetZoneSpeedMultiplier() * deltaTime;
             currentHeight = Mathf.Min(currentHeight, maxHeight);
 
             ApplyWaterHeight(currentHeight);
@@ -199,6 +259,15 @@ namespace EscapeTheFlood.Water
                 isRising = false;
                 OnMaxWaterLevelReached?.Invoke();
             }
+        }
+
+        private float GetZoneSpeedMultiplier()
+        {
+            if (!useZonePacing) return 1f;
+            int zone = CurrentZone;
+            if (zone == 2) return zone2Multiplier;
+            if (zone == 3) return zone3Multiplier;
+            return 1f;
         }
 
         /// <summary>

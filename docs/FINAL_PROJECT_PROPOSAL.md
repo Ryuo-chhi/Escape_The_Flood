@@ -49,7 +49,7 @@ A severe storm triggers a flash flood that breaches a nearby river, bursting ope
 - **Ground Movement & Jumping:** Camera-relative 3D movement (`WASD` / Left Stick) and vertical jumping (`Space`) across household furniture and stairs.
 - **3D Swimming:** Automatic swim mode when entering water (`Space` to ascend, `Left Ctrl` / `C` to dive) with procedural body tilt and stroke motion.
 - **Vitals Management (HUD):**
-  - **Health (`100 HP`):** Reduced by shark bites (`-35 HP` per hit) or continuous drowning damage once breath reaches `0%`.
+  - **Health (`100 HP`):** Reduced by shark bites (`-25 HP` per hit) or continuous drowning damage once breath reaches `0%`.
   - **Breath (`100%`):** Depletes while the player's head is below the water surface and recovers upon surfacing.
 
 ### Enemies & Obstacles
@@ -154,14 +154,13 @@ flowchart LR
 
 ---
 
-## Development Timeline & Weekly Milestones
+## Development Timeline & Actual Milestones (Dec 2 – Dec 25, 2026)
 
-| Week / Phase | Milestone Focus | Key Deliverables & Weekly Check-In |
+| Date Window | Milestone Focus | Key Deliverables & Team Check-In |
 | :--- | :--- | :--- |
-| **Week 6 (Current — Due Dec 6)** | Proposal & Audio Setup | Submit Final Proposal (GDD) by **Dec 6, 2026** via [elearning.cadt.edu.kh](https://elearning.cadt.edu.kh/); source legal SFX/ambience; build `AudioManager.cs`. |
-| **Week 7** | Iteration — Underwater VFX & Audio | Hook up all gameplay/UI SFX; implement underwater URP Volume (fog/tint/vignette) and splash/bubble particles. |
-| **Week 8** | Iteration — Lighting & AI Polish | Refine interior-to-rooftop lighting mood; tune `SharkAI` behavior and animation polish; balance water speed. |
-| **Week 9** | Alpha Build & Bug Sweep | Cut internal Alpha standalone build; full basement-to-roof playtests; fix collision/camera/UI edge cases. |
-| **Week 10 (Prep Week)** | Final Build & Presentation Prep | Performance check, build Windows/macOS executables, update `README.md`, record gameplay demo video, finalize 12-min slides. |
-| **Dec 23, 2026** | **Final Submission** | Submit Slide Deck (PDF/URL + demo video), GitHub URL, and compiled build. |
-| **Dec 24–25, 2026** | **Final Presentation** | 7-minute team presentation + live/recorded demo + 5-minute Q&A. |
+| **Dec 2 – Dec 6 (Current)** | Proposal & Audio Setup | Submit Final Proposal (GDD) by **Sun, Dec 6, 2026** via [elearning.cadt.edu.kh](https://elearning.cadt.edu.kh/); source legal SFX/ambience; scaffold `AudioManager.cs`. |
+| **Dec 7 – Dec 13** | Iteration — Audio, Underwater VFX, Lighting & AI | Hook up all gameplay/UI SFX; implement `UnderwaterVisualController.cs` (URP blue fog/tint/low-breath vignette) & splash/bubble particles; refine lighting mood, `SharkAI` polish, and water rise pacing. |
+| **Dec 14 – Dec 17** | Alpha Build & Bug Sweep | Cut internal Alpha standalone build; full basement-to-roof playtests; fix collision, camera, shark, and UI/restart edge cases. |
+| **Dec 18 – Dec 20** | Final Build Polish & Packaging | Performance check, control feel tuning, material consistency across Zones 1–3, and package Windows (`.exe`) & macOS (`.app`) / Linux executables. |
+| **Dec 21 – Dec 23** | Final Submission Prep (**Due Dec 23**) | Update `README.md`, record 2–3 min gameplay demo video, finalize 12-min slides, and submit Slide Deck (PDF/URL + demo video), GitHub URL, and compiled build. |
+| **Dec 24 – Dec 25, 2026** | **Final Presentation** | 7-minute team presentation + live/recorded demo + 5-minute Q&A. |
