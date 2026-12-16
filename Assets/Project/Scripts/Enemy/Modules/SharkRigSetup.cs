@@ -5,7 +5,7 @@ namespace EscapeTheFlood.Enemy
 {
     /// <summary>
     /// Resolves and initializes the shark's transform hierarchy, rigidbodies, collider fit,
-    /// tail-wave component, renderer visibility cache, and body dimensions.
+    /// Animator component, renderer visibility cache, and body dimensions.
     /// </summary>
     public class SharkRigSetup
     {
@@ -13,7 +13,7 @@ namespace EscapeTheFlood.Enemy
         public Transform SharkModel { get; private set; }
         public Rigidbody RootRigidbody { get; private set; }
         public Renderer SharkRenderer { get; private set; }
-        public SharkTailWave TailWave { get; private set; }
+        public Animator SharkAnimator { get; private set; }
         public Quaternion InitialModelLocalRotation { get; private set; }
         public bool HasModelOffset { get; private set; }
         public float BodyLength { get; private set; } = 1.8f;
@@ -23,13 +23,13 @@ namespace EscapeTheFlood.Enemy
 
         /// <summary>
         /// Sets up root/model hierarchy, detaches from any WaterBody parent, re-centers root,
-        /// fits trigger collider, locates/creates SharkTailWave, and configures kinematic rigidbodies.
+        /// fits legacy static mesh trigger collider, locates Animator, and configures kinematic rigidbodies.
         /// </summary>
         public void InitializeHierarchy(
             Component owner,
             Transform assignedModel,
             Renderer assignedRenderer,
-            SharkTailWave assignedTailWave)
+            Animator assignedAnimator)
         {
             Transform self = owner.transform;
 
@@ -65,7 +65,8 @@ namespace EscapeTheFlood.Enemy
                 Debug.Log($"[SharkAI] Model was offset from its AI root; re-centered root on the model at {modelWorldPos}.", owner);
             }
 
-            // 2c. Fit the model's trigger collider to the actual mesh size
+            // 2c. Fit the model's trigger collider only for legacy static MeshFilter directly on SharkModel
+            // (skinned child rigs keep their pre-fitted BoxCollider bounds).
             if (SharkModel != null)
             {
                 BoxCollider modelCollider = SharkModel.GetComponent<BoxCollider>();
@@ -89,8 +90,17 @@ namespace EscapeTheFlood.Enemy
                 HasModelOffset = false;
             }
 
-            // 4. Locate or auto-attach SharkTailWave
-            TailWave = ResolveOrAttachTailWave(owner, assignedTailWave);
+            // 4. Locate Animator and disable root motion so SharkAI controls movement
+            SharkAnimator = assignedAnimator;
+            if (SharkAnimator == null) SharkAnimator = owner.GetComponentInChildren<Animator>();
+            if (SharkAnimator == null && MoveTransform != null)
+            {
+                SharkAnimator = MoveTransform.GetComponentInChildren<Animator>();
+            }
+            if (SharkAnimator != null)
+            {
+                SharkAnimator.applyRootMotion = false;
+            }
 
             // 5. Locate Renderer
             SharkRenderer = assignedRenderer != null ? assignedRenderer : owner.GetComponentInChildren<Renderer>();
@@ -165,35 +175,6 @@ namespace EscapeTheFlood.Enemy
             {
                 if (r != null) r.enabled = visible;
             }
-        }
-
-        private SharkTailWave ResolveOrAttachTailWave(Component owner, SharkTailWave assignedTailWave)
-        {
-            SharkTailWave resolved = assignedTailWave;
-            if (resolved == null) resolved = owner.GetComponent<SharkTailWave>();
-            if (resolved == null) resolved = owner.GetComponentInChildren<SharkTailWave>();
-            if (resolved == null && MoveTransform != owner.transform)
-            {
-                resolved = MoveTransform.GetComponentInChildren<SharkTailWave>();
-            }
-
-            if (resolved == null)
-            {
-                MeshFilter mf = owner.GetComponent<MeshFilter>() ?? owner.GetComponentInChildren<MeshFilter>();
-                if (mf == null && MoveTransform != null)
-                {
-                    mf = MoveTransform.GetComponentInChildren<MeshFilter>();
-                }
-
-                if (mf != null)
-                {
-                    resolved = mf.gameObject.AddComponent<SharkTailWave>();
-                    resolved.headAtPositiveEnd = false;
-                    Debug.Log($"[SharkAI] Auto-added SharkTailWave to '{mf.gameObject.name}'.", owner);
-                }
-            }
-
-            return resolved;
         }
 
         private static void ConfigureKinematicRigidbody(Rigidbody rb)

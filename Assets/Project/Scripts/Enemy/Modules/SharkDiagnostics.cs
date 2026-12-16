@@ -25,7 +25,7 @@ namespace EscapeTheFlood.Enemy
             string playerTag,
             bool isPlayerInWater,
             WaterBody waterBody,
-            SharkTailWave tailWave)
+            Animator sharkAnimator)
         {
             Debug.Log("<color=cyan><b>[SharkAI] === SHARK SWIM DIAGNOSTIC CHECKLIST ===</b></color>", context);
             Debug.Log($"[SharkAI] Current State: {stateName} | Water Surface Y: {waterLevel:F2} | Max Allowed Y: {maxAllowedY:F2}", context);
@@ -47,9 +47,12 @@ namespace EscapeTheFlood.Enemy
                 Debug.Log($"[SharkAI] WaterBody active: '{waterBody.name}' (Rising: {waterBody.IsRising}, RiseSpeed: {waterBody.RiseSpeed:F2}, FloorY: {waterBody.FloorY:F2}, MaxHeight: {waterBody.MaxHeight:F2})", waterBody);
             }
 
-            if (tailWave != null)
+            if (sharkAnimator != null)
             {
-                Debug.Log($"[SharkAI] SharkTailWave is ACTIVE on '{tailWave.gameObject.name}'.", tailWave);
+                string controllerName = sharkAnimator.runtimeAnimatorController != null
+                    ? sharkAnimator.runtimeAnimatorController.name
+                    : "NONE";
+                Debug.Log($"[SharkAI] Animator ACTIVE on '{sharkAnimator.gameObject.name}' (Controller: {controllerName}).", sharkAnimator);
             }
 
             Debug.Log("<color=cyan><b>[SharkAI] === DIAGNOSTIC CHECKLIST COMPLETE ===</b></color>", context);
