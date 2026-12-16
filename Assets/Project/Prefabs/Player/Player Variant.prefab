@@ -8,6 +8,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1774833930345835323, guid: 64dfb848467dba7429b6c58b74f82709, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: a80f92056701569a99fd86b9c962e46e, type: 2}
+    - target: {fileID: 1774833930345835323, guid: 64dfb848467dba7429b6c58b74f82709, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4643246499513283666, guid: 64dfb848467dba7429b6c58b74f82709, type: 3}
       propertyPath: m_Name
       value: Player Variant
@@ -15,6 +23,18 @@ PrefabInstance:
     - target: {fileID: 4643246499513283666, guid: 64dfb848467dba7429b6c58b74f82709, type: 3}
       propertyPath: m_TagString
       value: Player
+      objectReference: {fileID: 0}
+    - target: {fileID: 8515033453920929345, guid: 64dfb848467dba7429b6c58b74f82709, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8515033453920929345, guid: 64dfb848467dba7429b6c58b74f82709, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8515033453920929345, guid: 64dfb848467dba7429b6c58b74f82709, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 8515033453920929345, guid: 64dfb848467dba7429b6c58b74f82709, type: 3}
       propertyPath: m_LocalPosition.x
@@ -55,18 +75,6 @@ PrefabInstance:
     - target: {fileID: 8515033453920929345, guid: 64dfb848467dba7429b6c58b74f82709, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8515033453920929345, guid: 64dfb848467dba7429b6c58b74f82709, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 8515033453920929345, guid: 64dfb848467dba7429b6c58b74f82709, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 8515033453920929345, guid: 64dfb848467dba7429b6c58b74f82709, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 2
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -130,7 +138,7 @@ MonoBehaviour:
   swimDescendSpeed: 3.5
   swimTriggerDepth: 0.3
   headHeightOffset: 1.4
-  swimForwardTilt: 65
+  swimForwardTilt: 0
   maxHealth: 100
   currentHealth: 100
   maxBreath: 100
