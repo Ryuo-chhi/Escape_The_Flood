@@ -805,6 +805,9 @@ namespace EscapeTheFlood.Environment.Editor
             go.layer = layer;
             BoxCollider col = go.AddComponent<BoxCollider>();
             col.size = size;
+            // ThirdPersonCamera ignores colliders whose Renderer exists and is disabled
+            MeshRenderer mr = go.AddComponent<MeshRenderer>();
+            mr.enabled = false;
         }
 
         private static void BuildSolidSlab(Transform parent, string name, Vector3 pos, Vector3 scale, Material mat, int layer)
