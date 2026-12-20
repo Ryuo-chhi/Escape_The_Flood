@@ -126,6 +126,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WinTrigger
   victoryPanel: {fileID: 0}
-  victorySound: {fileID: 0}
+  victorySound: {fileID: 8300000, guid: 39b4eac40c68e35489c2b43506101252, type: 3}
   audioSource: {fileID: 0}
+  helicopterRotorClip: {fileID: 0}
+  rotorAudioSource: {fileID: 0}
+  rotorMinDistance: 4
+  rotorMaxDistance: 28
+  rotorVolume: 0.45
   hasWon: 0

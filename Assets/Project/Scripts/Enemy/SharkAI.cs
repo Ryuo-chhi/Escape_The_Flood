@@ -224,8 +224,25 @@ public class SharkAI : MonoBehaviour
     [SerializeField] private float turnSmoothTime = 0.15f;
 
     [Header("Audio Hooks (Optional)")]
-    [Tooltip("Distance within which the Underwater Threat Drone activates while the shark is chasing/attacking (GDD: 8m).")]
-    [SerializeField] private float threatDroneRadius = 8.0f;
+    [Tooltip("Distance within which the Shark Chase audio plays while chasing/attacking (covers the 12m loseSightRadius).")]
+    [SerializeField] private float threatDroneRadius = 14.0f;
+
+    [Range(0f, 1f)]
+    [Tooltip("Maximum volume for the Shark Chase audio when close during Chase/Attack.")]
+    [SerializeField] private float threatDroneVolume = 0.85f;
+
+    [Range(0f, 1f)]
+    [Tooltip("Optional relative volume multiplier during Patrol (0 = silent while patrolling, chase/attack only).")]
+    [SerializeField] private float patrolDroneFactor = 0f;
+
+    [Tooltip("Seconds to fade the chase audio in when the shark starts chasing.")]
+    [SerializeField] private float threatDroneFadeInDuration = 0.5f;
+
+    [Tooltip("Seconds to hold the chase audio after the shark stops chasing before fading out (avoids abrupt cuts on brief escapes).")]
+    [SerializeField] private float threatDroneLingerDuration = 1.2f;
+
+    [Tooltip("Seconds to smoothly fade the chase audio out after the linger period ends.")]
+    [SerializeField] private float threatDroneFadeOutDuration = 2.5f;
 
     [Tooltip("Optional looping AudioSource for the Underwater Threat Drone. Auto-created if threatDroneClip is assigned without a source.")]
     [SerializeField] private AudioSource threatDroneSource;
@@ -257,6 +274,9 @@ public class SharkAI : MonoBehaviour
     private float repositionTimer;
     private bool isActive;
     private bool isThreatDroneActive;
+    private float threatDroneBlend;
+    private float threatDroneLingerTimer;
+    private float currentThreatTargetVolume;
 
     /// <summary>Fired whenever the shark transitions between Patrol, Chase, and Attack (previousState, newState).</summary>
     public event Action<SharkState, SharkState> OnStateChanged;
@@ -360,7 +380,7 @@ public class SharkAI : MonoBehaviour
 
     private void OnDisable()
     {
-        SetThreatDroneActive(false);
+        StopThreatDroneImmediate();
     }
 
     #region State Machine
@@ -715,49 +735,118 @@ public class SharkAI : MonoBehaviour
 
     private void UpdateThreatDroneState()
     {
-        bool shouldBeActive = isActive
-            && Time.timeScale > 0f
-            && (currentState == SharkState.Chase || currentState == SharkState.Attack)
-            && playerTransform != null
-            && Vector3.Distance(ActiveMoveTransform.position, SharkPlayerSensor.GetPlayerCenter(playerTransform, playerCenterHeight)) <= threatDroneRadius;
-
-        SetThreatDroneActive(shouldBeActive);
-    }
-
-    private void SetThreatDroneActive(bool active)
-    {
-        if (isThreatDroneActive == active) return;
-        isThreatDroneActive = active;
-
-        if (active && threatDroneSource == null && threatDroneClip != null)
+        if (!isActive || Time.timeScale <= 0f)
         {
-            threatDroneSource = gameObject.AddComponent<AudioSource>();
-            threatDroneSource.playOnAwake = false;
-            threatDroneSource.loop = true;
-            threatDroneSource.spatialBlend = 0f;
-            threatDroneSource.volume = 0.65f;
+            StopThreatDroneImmediate();
+            return;
         }
 
-        if (threatDroneSource != null)
+        float dist = float.PositiveInfinity;
+        bool inRange = false;
+        if (playerTransform != null && threatDroneRadius > 0f)
         {
-            if (active)
+            dist = Vector3.Distance(
+                ActiveMoveTransform.position,
+                SharkPlayerSensor.GetPlayerCenter(playerTransform, playerCenterHeight));
+            inRange = dist <= threatDroneRadius;
+        }
+
+        bool isAggressive = currentState == SharkState.Chase || currentState == SharkState.Attack;
+        bool shouldPlay = inRange && (isAggressive || patrolDroneFactor > 0f);
+        float dt = Time.unscaledDeltaTime;
+
+        if (shouldPlay)
+        {
+            threatDroneLingerTimer = threatDroneLingerDuration;
+
+            float proximity = 1f - Mathf.Clamp01(dist / threatDroneRadius);
+            float targetVolume = isAggressive
+                ? threatDroneVolume * Mathf.Lerp(0.65f, 1.0f, proximity)
+                : threatDroneVolume * patrolDroneFactor * Mathf.Lerp(0.25f, 1.0f, proximity);
+
+            if (threatDroneBlend <= 0.001f)
+            {
+                currentThreatTargetVolume = targetVolume;
+            }
+            else
+            {
+                currentThreatTargetVolume = Mathf.MoveTowards(currentThreatTargetVolume, targetVolume, threatDroneVolume * 2f * dt);
+            }
+
+            float fadeInStep = threatDroneFadeInDuration > 0.01f ? dt / threatDroneFadeInDuration : 1f;
+            threatDroneBlend = Mathf.MoveTowards(threatDroneBlend, 1f, fadeInStep);
+
+            if (threatDroneSource == null && threatDroneClip != null)
+            {
+                threatDroneSource = gameObject.AddComponent<AudioSource>();
+                threatDroneSource.playOnAwake = false;
+                threatDroneSource.loop = true;
+                threatDroneSource.spatialBlend = 0f;
+                threatDroneSource.pitch = 1f;
+                threatDroneSource.volume = 0f;
+            }
+
+            if (threatDroneSource != null)
             {
                 if (threatDroneClip != null && threatDroneSource.clip == null)
                 {
                     threatDroneSource.clip = threatDroneClip;
                 }
                 threatDroneSource.loop = true;
+                threatDroneSource.pitch = 1f;
                 if (threatDroneSource.clip != null && !threatDroneSource.isPlaying)
                 {
                     threatDroneSource.Play();
                 }
+
+                threatDroneSource.volume = currentThreatTargetVolume * (threatDroneBlend * threatDroneBlend);
             }
-            else if (threatDroneSource.isPlaying)
+        }
+        else if (threatDroneSource != null)
+        {
+            if (threatDroneLingerTimer > 0f)
+            {
+                threatDroneLingerTimer -= dt;
+            }
+            else
+            {
+                float fadeOutStep = threatDroneFadeOutDuration > 0.01f ? dt / threatDroneFadeOutDuration : 1f;
+                threatDroneBlend = Mathf.MoveTowards(threatDroneBlend, 0f, fadeOutStep);
+                threatDroneSource.volume = currentThreatTargetVolume * (threatDroneBlend * threatDroneBlend);
+
+                if (threatDroneBlend <= 0.001f && threatDroneSource.isPlaying)
+                {
+                    threatDroneSource.volume = 0f;
+                    threatDroneSource.Stop();
+                }
+            }
+        }
+
+        SetThreatDroneActive(shouldPlay);
+    }
+
+    private void StopThreatDroneImmediate()
+    {
+        threatDroneBlend = 0f;
+        threatDroneLingerTimer = 0f;
+        currentThreatTargetVolume = 0f;
+
+        if (threatDroneSource != null)
+        {
+            threatDroneSource.volume = 0f;
+            if (threatDroneSource.isPlaying)
             {
                 threatDroneSource.Stop();
             }
         }
 
+        SetThreatDroneActive(false);
+    }
+
+    private void SetThreatDroneActive(bool active)
+    {
+        if (isThreatDroneActive == active) return;
+        isThreatDroneActive = active;
         OnThreatDroneActiveChanged?.Invoke(isThreatDroneActive);
     }
 
