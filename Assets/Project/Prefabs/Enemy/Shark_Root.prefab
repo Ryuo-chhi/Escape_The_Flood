@@ -160,6 +160,16 @@ MonoBehaviour:
   bankAmount: 12
   bankSmoothTime: 0.25
   turnSmoothTime: 0.15
+  threatDroneRadius: 14
+  threatDroneVolume: 0.15
+  patrolDroneFactor: 0
+  threatDroneFadeInDuration: 0.5
+  threatDroneLingerDuration: 1.2
+  threatDroneFadeOutDuration: 2.5
+  threatDroneSource: {fileID: 0}
+  threatDroneClip: {fileID: 8300000, guid: ea4a4173ddbdddb4580de3d5fa553fb4, type: 3}
+  sfxAudioSource: {fileID: 0}
+  biteCrunchClip: {fileID: 8300000, guid: 45ebe58d6f5cd3040a459475e23a56db, type: 3}
 --- !u!1001 &757708147097170752
 PrefabInstance:
   m_ObjectHideFlags: 0

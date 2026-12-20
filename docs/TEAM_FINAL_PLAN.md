@@ -215,10 +215,10 @@ Make the docs match the real game:
 
 ### 6.4 Tiek Chhunhour — Shark AI, Rescue & QA
 
-- [ ] Find sounds: **shark threat drone (loop), bite crunch, helicopter rotor (loop), victory fanfare**.
-- [ ] Assign them in the slots you already coded:
+- [x] Find sounds: **shark chase tension (`Shark_ThreatDrone.mp3`), bite crunch (`Shark_BiteCrunch.ogg`), victory fanfare (`UI_VictoryFanfare.wav`)** *(helicopter rotor skipped for now; optional slot ready in `WinTrigger`)*.
+- [x] Assign them in the slots you already coded:
   - `Shark_Root.prefab` → `SharkAI`: `threatDroneClip`, `biteCrunchClip`.
-  - `Finish Pad.prefab` → `WinTrigger`: `victorySound`, `helicopterRotorClip`.
+  - `Finish Pad.prefab` → `WinTrigger`: `victorySound` *(optional `helicopterRotorClip` left empty)*.
 - [ ] Open PR by **Mon Dec 21 night**.
 
 **QA playtest — Tue Dec 22 morning** on merged `main`. Play basement → roof at least 3 times. Post a bug list in the chat (what happened, where, how to repeat it). Check every line:
@@ -252,10 +252,10 @@ Some scripts already play their own sounds. **The AudioManager won't play these 
 
 | Sound | Played by | Status |
 | :--- | :--- | :--- |
-| Shark threat drone | `SharkAI` (own slot) | Code done, needs file |
-| Shark bite crunch | `SharkAI` (own slot) | Code done, needs file |
-| Helicopter rotor (3D, on roof) | `WinTrigger` (own slot) | Code done, needs file |
-| Victory fanfare | `WinTrigger` (own slot) | Code done, needs file |
+| Shark threat drone | `SharkAI` (own slot) | ✅ Done (`Shark_ThreatDrone.mp3`) |
+| Shark bite crunch | `SharkAI` (own slot) | ✅ Done (`Shark_BiteCrunch.ogg`) |
+| Helicopter rotor (3D, on roof) | `WinTrigger` (own slot) | Optional slot ready (skipped for now) |
+| Victory fanfare | `WinTrigger` (own slot) | ✅ Done (`UI_VictoryFanfare.wav`) |
 | Menu button click | `MainMenuController` (own slot) | Code done, needs file |
 
 **The AudioManager plays everything else:**
@@ -316,6 +316,9 @@ Existing credits in README: LowPolyInteriorsFree, Male3, Fish PolyPack, our own 
 | Asset / file | Source link (or AI tool name) | License | Added by |
 | :--- | :--- | :--- | :--- |
 | Mixamo player animations | mixamo.com | Free (Adobe Mixamo terms) | Sokthearith |
+| `Shark_ThreatDrone.mp3` | https://pixabay.com/sound-effects/sfx-custom-version-of-jaws-theme-cinematic-sound-effect-461780/ (`fronbondi_skegs`) | Pixabay Content License | Chhunhour |
+| `Shark_BiteCrunch.ogg` | https://opengameart.org/content/crunchy-bite (`fvcalderan`) | CC0 | Chhunhour |
+| `UI_VictoryFanfare.wav` | https://opengameart.org/content/victory-fanfare-short (`cynicmusic`) | CC0 | Chhunhour |
 | | | | |
 
 ---
