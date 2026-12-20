@@ -1,0 +1,3301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escape the Flooded Building — Final Project Presentation (Group 3)</title>
+
+    <!-- Fonts: Syne (Display), Plus Jakarta Sans (Body), JetBrains Mono (Code / Telemetry) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+
+    <!-- Chart.js for data-driven pacing & codebase visualizations (with inline SVG fallback if offline) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <style>
+        /* =====================================================================
+           DESIGN TOKENS — "Abyssal Flood Blueprint · Tactical Storm Cinema"
+           Modify :root variables to customize palette, fonts, or animation feel.
+           ===================================================================== */
+        :root {
+            --stage-bg: #02070f;
+            --slide-bg: #061220;
+            --surface-panel: rgba(10, 27, 47, 0.80);
+            --surface-deep: rgba(4, 13, 25, 0.88);
+            --surface-glass: rgba(15, 38, 64, 0.56);
+
+            --border-subtle: rgba(56, 189, 248, 0.20);
+            --border-strong: rgba(56, 189, 248, 0.45);
+            --border-glow: rgba(34, 211, 238, 0.65);
+
+            --accent-cyan: #38bdf8;
+            --accent-aqua: #22d3ee;
+            --accent-orange: #ff6b2b;
+            --accent-emerald: #34d399;
+            --accent-crimson: #fb7185;
+            --accent-gold: #fbbf24;
+
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+
+            --font-display: 'Syne', 'Plus Jakarta Sans', sans-serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+            --duration-reveal: 0.55s;
+        }
+
+        /* =====================================================================
+           BASE RESET
+           ===================================================================== */
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* ===========================================
+           FIXED 16:9 STAGE: MANDATORY BASE STYLES
+           Include this ENTIRE file in every presentation.
+           Slides are authored at 1920×1080 and scaled as a whole.
+           =========================================== */
+
+        /* 1. Lock the browser viewport */
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: var(--stage-bg, #000);
+        }
+
+        /* 2. Full-window deck viewport */
+        .deck-viewport {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            background: var(--stage-bg, #000);
+        }
+
+        /* 3. Fixed 16:9 design canvas.
+           JavaScript sets transform: translate(...) scale(...). */
+        .deck-stage {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 1920px;
+            height: 1080px;
+            overflow: hidden;
+            transform-origin: 0 0;
+            background: var(--slide-bg, #fff);
+        }
+
+        /* 4. Slides stack inside the fixed stage.
+           Content must be laid out at 1920×1080, not reflowed per device. */
+        .slide {
+            position: absolute;
+            inset: 0;
+            width: 1920px;
+            height: 1080px;
+            overflow: hidden;
+            display: block;
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+            background: var(--slide-bg, #fff);
+        }
+
+        .slide.active,
+        .slide.visible {
+            visibility: visible;
+            opacity: 1;
+            pointer-events: auto;
+            z-index: 1;
+        }
+
+        /* 5. Keep media inside authored slide bounds */
+        img,
+        video,
+        canvas,
+        svg {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        /* 6. Presentation chrome stays outside the slide design system */
+        .deck-controls {
+            position: fixed;
+            left: 50%;
+            bottom: 22px;
+            transform: translateX(-50%);
+            z-index: 1000;
+        }
+
+        /* 7. Print one fixed-size slide per page */
+        @media print {
+            html,
+            body {
+                width: 1920px;
+                height: auto;
+                overflow: visible;
+                background: #fff;
+            }
+
+            .deck-viewport {
+                position: static;
+                overflow: visible;
+                background: #fff;
+            }
+
+            .deck-stage {
+                position: static;
+                width: auto;
+                height: auto;
+                transform: none !important;
+                background: none;
+            }
+
+            .slide {
+                position: relative;
+                display: block !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                pointer-events: auto !important;
+                width: 1920px;
+                height: 1080px;
+                break-after: page;
+                page-break-after: always;
+            }
+
+            .slide:last-child {
+                break-after: auto;
+                page-break-after: auto;
+            }
+
+            .deck-controls {
+                display: none !important;
+            }
+        }
+
+        /* 8. Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.2s !important;
+            }
+        }
+
+        /* =====================================================================
+           CUSTOM STAGE ATMOSPHERE & TYPOGRAPHY (1920×1080 FIXED COORDINATES)
+           ===================================================================== */
+        body {
+            font-family: var(--font-body);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Ambient rising-bubble particle canvas inside stage behind all slides */
+        #ambientCanvas {
+            position: absolute;
+            inset: 0;
+            width: 1920px;
+            height: 1080px;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.30;
+        }
+
+        /* Slide layered blueprint grid + directional radial depth */
+        .slide {
+            background:
+                radial-gradient(circle at 86% 14%, rgba(14, 116, 144, 0.26), transparent 44%),
+                radial-gradient(circle at 12% 88%, rgba(56, 189, 248, 0.14), transparent 44%),
+                linear-gradient(rgba(56, 189, 248, 0.032) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56, 189, 248, 0.032) 1px, transparent 1px),
+                linear-gradient(155deg, #071628 0%, #05101d 56%, #030b14 100%);
+            background-size: auto, auto, 48px 48px, 48px 48px, auto;
+            transition: opacity 0.38s ease, visibility 0.38s ease;
+        }
+
+        /* Mood variants for specific slides */
+        .slide.mood-warm {
+            background:
+                radial-gradient(circle at 82% 18%, rgba(255, 107, 43, 0.18), transparent 42%),
+                radial-gradient(circle at 14% 86%, rgba(56, 189, 248, 0.15), transparent 45%),
+                linear-gradient(rgba(56, 189, 248, 0.030) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56, 189, 248, 0.030) 1px, transparent 1px),
+                linear-gradient(155deg, #081526 0%, #06101c 56%, #040b14 100%);
+            background-size: auto, auto, 48px 48px, 48px 48px, auto;
+        }
+
+        .slide.mood-bonus {
+            background:
+                radial-gradient(circle at 82% 16%, rgba(251, 191, 36, 0.18), transparent 40%),
+                radial-gradient(circle at 16% 84%, rgba(251, 113, 133, 0.14), transparent 44%),
+                linear-gradient(rgba(251, 191, 36, 0.030) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(251, 191, 36, 0.030) 1px, transparent 1px),
+                linear-gradient(155deg, #0b1422 0%, #06101c 55%, #040a13 100%);
+            background-size: auto, auto, 48px 48px, 48px 48px, auto;
+        }
+
+        .slide.mood-hero {
+            background:
+                radial-gradient(circle at 74% 26%, rgba(34, 211, 238, 0.24), transparent 40%),
+                radial-gradient(circle at 18% 82%, rgba(255, 107, 43, 0.14), transparent 42%),
+                linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+                linear-gradient(148deg, #071b30 0%, #051120 55%, #020810 100%);
+            background-size: auto, auto, 48px 48px, 48px 48px, auto;
+        }
+
+        /* Keep layout flex on .slide-inner so .slide stays block for viewport-base.css */
+        .slide-inner {
+            position: relative;
+            z-index: 2;
+            width: 1920px;
+            height: 1080px;
+            padding: 44px 72px 104px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        /* =====================================================================
+           STAGGERED REVEAL ANIMATIONS
+           ===================================================================== */
+        .reveal {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.42s var(--ease-out-expo),
+                        transform 0.42s var(--ease-out-expo);
+        }
+
+        .slide.visible .reveal {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .deck-stage.no-anim .slide,
+        .deck-stage.no-anim .reveal {
+            transition: none !important;
+        }
+
+        .d1 { transition-delay: 0.03s; }
+        .d2 { transition-delay: 0.08s; }
+        .d3 { transition-delay: 0.13s; }
+        .d4 { transition-delay: 0.18s; }
+        .d5 { transition-delay: 0.23s; }
+
+        /* =====================================================================
+           HEADER / FOOTER / TYPOGRAPHY
+           ===================================================================== */
+        .slide-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 32px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid var(--border-subtle);
+            flex-shrink: 0;
+        }
+
+        .eyebrow {
+            font-family: var(--font-mono);
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--accent-orange);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .eyebrow::before {
+            content: "";
+            display: inline-block;
+            width: 24px;
+            height: 3px;
+            border-radius: 2px;
+            background: var(--accent-orange);
+        }
+
+        .eyebrow.cyan { color: var(--accent-cyan); }
+        .eyebrow.cyan::before { background: var(--accent-cyan); }
+        .eyebrow.gold { color: var(--accent-gold); }
+        .eyebrow.gold::before { background: var(--accent-gold); }
+        .eyebrow.emerald { color: var(--accent-emerald); }
+        .eyebrow.emerald::before { background: var(--accent-emerald); }
+
+        h1.hero-title {
+            font-family: var(--font-display);
+            font-size: 104px;
+            font-weight: 800;
+            line-height: 0.96;
+            letter-spacing: -0.03em;
+            color: #ffffff;
+        }
+
+        .hero-gradient {
+            background: linear-gradient(125deg, #ffffff 6%, #7dd3fc 42%, #22d3ee 82%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        h2 {
+            font-family: var(--font-display);
+            font-size: 38px;
+            font-weight: 800;
+            line-height: 1.08;
+            letter-spacing: -0.02em;
+            color: #ffffff;
+            white-space: nowrap;
+        }
+
+        h3 {
+            font-family: var(--font-body);
+            font-size: 24px;
+            font-weight: 800;
+            line-height: 1.2;
+            color: #ffffff;
+            letter-spacing: -0.01em;
+        }
+
+        p, li {
+            font-size: 19px;
+            line-height: 1.48;
+            color: var(--text-secondary);
+        }
+
+        code {
+            font-family: var(--font-mono);
+            font-size: 0.86em;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.22);
+            color: #e0f2fe;
+            white-space: nowrap;
+        }
+
+        .header-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .group-pill {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid var(--border-strong);
+            color: #bae6fd;
+            white-space: nowrap;
+        }
+
+        .group-pill.orange {
+            background: rgba(255, 107, 43, 0.16);
+            border-color: rgba(255, 107, 43, 0.55);
+            color: #fed7aa;
+        }
+
+        .group-pill.emerald {
+            background: rgba(52, 211, 153, 0.15);
+            border-color: rgba(52, 211, 153, 0.50);
+            color: #a7f3d0;
+        }
+
+        .group-pill.gold {
+            background: rgba(251, 191, 36, 0.16);
+            border-color: rgba(251, 191, 36, 0.60);
+            color: #fef08a;
+        }
+
+        .group-pill.crimson {
+            background: rgba(251, 113, 133, 0.16);
+            border-color: rgba(251, 113, 133, 0.55);
+            color: #fecdd3;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            background: rgba(56, 189, 248, 0.13);
+            border: 1px solid rgba(56, 189, 248, 0.36);
+            color: #bae6fd;
+            white-space: nowrap;
+        }
+
+        .badge.orange { background: rgba(255, 107, 43, 0.15); border-color: rgba(255, 107, 43, 0.45); color: #fed7aa; }
+        .badge.emerald { background: rgba(52, 211, 153, 0.14); border-color: rgba(52, 211, 153, 0.45); color: #a7f3d0; }
+        .badge.gold { background: rgba(251, 191, 36, 0.16); border-color: rgba(251, 191, 36, 0.55); color: #fef08a; }
+        .badge.crimson { background: rgba(251, 113, 133, 0.15); border-color: rgba(251, 113, 133, 0.50); color: #fecdd3; }
+
+        .slide-body {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 22px;
+        }
+
+        .slide-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-mono);
+            font-size: 14px;
+            color: var(--text-muted);
+            padding-top: 10px;
+            border-top: 1px solid rgba(148, 163, 184, 0.14);
+            flex-shrink: 0;
+        }
+
+        /* =====================================================================
+           CARDS, LISTS & REUSABLE GRIDS
+           ===================================================================== */
+        .card {
+            background: var(--surface-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: 18px;
+            padding: 24px 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: 0 12px 32px rgba(2, 8, 16, 0.35);
+            position: relative;
+        }
+
+        .card.top-cyan { border-top: 4px solid var(--accent-cyan); }
+        .card.top-aqua { border-top: 4px solid var(--accent-aqua); }
+        .card.top-orange { border-top: 4px solid var(--accent-orange); }
+        .card.top-emerald { border-top: 4px solid var(--accent-emerald); }
+        .card.top-crimson { border-top: 4px solid var(--accent-crimson); }
+        .card.top-gold { border-top: 4px solid var(--accent-gold); }
+
+        .card.left-cyan { border-left: 5px solid var(--accent-cyan); }
+        .card.left-orange { border-left: 5px solid var(--accent-orange); }
+        .card.left-emerald { border-left: 5px solid var(--accent-emerald); }
+        .card.left-gold { border-left: 5px solid var(--accent-gold); }
+        .card.left-crimson { border-left: 5px solid var(--accent-crimson); }
+
+        ul.clean {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        ul.clean li {
+            position: relative;
+            padding-left: 24px;
+            font-size: 19px;
+            line-height: 1.44;
+        }
+
+        ul.clean li::before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            top: 0;
+            color: var(--accent-cyan);
+            font-weight: 800;
+        }
+
+        ul.clean.orange li::before { color: var(--accent-orange); }
+        ul.clean.emerald li::before { color: var(--accent-emerald); }
+        ul.clean.gold li::before { color: var(--accent-gold); }
+        ul.clean.crimson li::before { color: var(--accent-crimson); }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+
+        /* Stat Cards */
+        .stat-card {
+            background: linear-gradient(155deg, rgba(14, 39, 66, 0.85), rgba(6, 18, 32, 0.90));
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 6px;
+        }
+
+        .stat-num {
+            font-family: var(--font-display);
+            font-size: 48px;
+            font-weight: 800;
+            line-height: 1;
+            color: var(--accent-cyan);
+        }
+
+        .stat-label {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        /* =====================================================================
+           SLIDE 1: HERO COVER & ELEVATION TELEMETRY RAIL
+           ===================================================================== */
+        .hero-grid {
+            display: grid;
+            grid-template-columns: 1260px 440px;
+            gap: 76px;
+            align-items: center;
+            flex: 1;
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-subtitle {
+            font-size: 27px;
+            line-height: 1.48;
+            color: #bae6fd;
+            max-width: 1020px;
+            margin-top: 28px;
+        }
+
+        .hero-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 34px;
+        }
+
+        .hero-meta-grid {
+            display: grid;
+            grid-template-columns: repeat(4, auto);
+            justify-content: start;
+            gap: 44px;
+            margin-top: 46px;
+            padding-top: 26px;
+            border-top: 1px solid rgba(56, 189, 248, 0.24);
+        }
+
+        .hero-meta-item .lbl {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .hero-meta-item .val {
+            font-size: 20px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .elevation-rail {
+            background: rgba(5, 16, 30, 0.86);
+            border: 1px solid var(--border-strong);
+            border-radius: 22px;
+            padding: 28px 28px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+        }
+
+        .rail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--accent-aqua);
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+        }
+
+        .rail-tier {
+            display: grid;
+            grid-template-columns: 92px 1fr;
+            gap: 14px;
+            align-items: center;
+            padding: 14px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            background: rgba(12, 31, 52, 0.72);
+        }
+
+        .rail-tier.roof {
+            background: linear-gradient(135deg, rgba(52, 211, 153, 0.22), rgba(6, 78, 59, 0.35));
+            border-color: rgba(52, 211, 153, 0.55);
+        }
+
+        .rail-tier.z3 { border-left: 5px solid var(--accent-crimson); }
+        .rail-tier.z2 { border-left: 5px solid var(--accent-orange); }
+        .rail-tier.z1 { border-left: 5px solid var(--accent-cyan); }
+
+        .rail-m {
+            font-family: var(--font-mono);
+            font-size: 18px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .rail-desc {
+            font-size: 16px;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+
+        .rail-sub {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .wave-silhouette {
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 1920px;
+            height: 220px;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.26;
+        }
+
+        /* =====================================================================
+           SLIDE 2: COMPLIANCE CHECKLIST + 2×2 TEAM MATRIX
+           ===================================================================== */
+        .compliance-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .compliance-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            background: rgba(52, 211, 153, 0.08);
+            border: 1px solid rgba(52, 211, 153, 0.26);
+            font-size: 18px;
+            color: var(--text-primary);
+        }
+
+        .check-dot {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(52, 211, 153, 0.22);
+            border: 1px solid var(--accent-emerald);
+            color: var(--accent-emerald);
+            font-weight: 800;
+            font-size: 15px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .member-num {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        /* =====================================================================
+           SLIDE 3: GAMEPLAY FLOW PIPELINE + CONTROLS TABLE + VITALS BARS
+           ===================================================================== */
+        .flow-strip {
+            display: grid;
+            grid-template-columns: 1fr 34px 1fr 34px 1fr 34px 1fr 34px 1fr;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .flow-node {
+            background: var(--surface-panel);
+            border: 1px solid var(--border-strong);
+            border-radius: 16px;
+            padding: 18px 20px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .flow-node.win {
+            background: linear-gradient(145deg, rgba(16, 185, 129, 0.24), rgba(6, 78, 59, 0.45));
+            border-color: var(--accent-emerald);
+        }
+
+        .flow-node.danger {
+            border-color: rgba(251, 113, 133, 0.55);
+            background: linear-gradient(145deg, rgba(190, 18, 60, 0.16), rgba(10, 27, 47, 0.85));
+        }
+
+        .flow-step {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--accent-aqua);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .flow-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: #ffffff;
+        }
+
+        .flow-sub {
+            font-size: 15px;
+            color: var(--text-secondary);
+        }
+
+        .flow-arrow {
+            text-align: center;
+            font-size: 24px;
+            color: var(--accent-cyan);
+            font-weight: 800;
+        }
+
+        table.deck-table {
+            width: 100%;
+            border-collapse: collapse;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid var(--border-subtle);
+            background: var(--surface-deep);
+        }
+
+        table.deck-table th,
+        table.deck-table td {
+            padding: 14px 18px;
+            text-align: left;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+            font-size: 18px;
+            line-height: 1.38;
+        }
+
+        table.deck-table th {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            background: rgba(14, 116, 144, 0.34);
+            color: #e0f2fe;
+        }
+
+        table.deck-table tr:last-child td { border-bottom: none; }
+
+        .vital-row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .vital-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 18px;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+
+        .vital-track {
+            width: 100%;
+            height: 22px;
+            border-radius: 999px;
+            background: rgba(2, 8, 16, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            overflow: hidden;
+        }
+
+        .vital-fill-hp {
+            width: 78%;
+            height: 100%;
+            background: linear-gradient(90deg, #ef4444 0%, #f59e0b 45%, #34d399 100%);
+            border-radius: 999px;
+        }
+
+        .vital-fill-breath {
+            width: 64%;
+            height: 100%;
+            background: linear-gradient(90deg, #fb7185 0%, #f97316 25%, #22d3ee 55%, #38bdf8 100%);
+            border-radius: 999px;
+        }
+
+        /* =====================================================================
+           SLIDE 4: BUILDING CUTAWAY + CHART.JS
+           ===================================================================== */
+        .cutaway-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .cutaway-tier {
+            display: grid;
+            grid-template-columns: 190px 1fr 130px;
+            gap: 20px;
+            align-items: center;
+            padding: 20px 24px;
+            border-radius: 16px;
+            background: var(--surface-panel);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .cutaway-tier.roof {
+            border-left: 7px solid var(--accent-emerald);
+            background: linear-gradient(90deg, rgba(52, 211, 153, 0.16), rgba(10, 27, 47, 0.85));
+        }
+
+        .cutaway-tier.z3 {
+            border-left: 7px solid var(--accent-crimson);
+            background: linear-gradient(90deg, rgba(251, 113, 133, 0.14), rgba(10, 27, 47, 0.85));
+        }
+
+        .cutaway-tier.z2 {
+            border-left: 7px solid var(--accent-orange);
+            background: linear-gradient(90deg, rgba(255, 107, 43, 0.14), rgba(10, 27, 47, 0.85));
+        }
+
+        .cutaway-tier.z1 {
+            border-left: 7px solid var(--accent-cyan);
+            background: linear-gradient(90deg, rgba(56, 189, 248, 0.14), rgba(10, 27, 47, 0.85));
+        }
+
+        .tier-badge-col {
+            font-family: var(--font-mono);
+        }
+
+        .tier-name {
+            font-size: 20px;
+            font-weight: 800;
+            color: #ffffff;
+        }
+
+        .tier-range {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .tier-speed {
+            text-align: right;
+            font-family: var(--font-display);
+            font-size: 32px;
+            font-weight: 800;
+        }
+
+        .chart-frame {
+            position: relative;
+            width: 100%;
+            height: 360px;
+        }
+
+        .chart-frame-sm {
+            position: relative;
+            width: 100%;
+            height: 290px;
+        }
+
+        /* =====================================================================
+           SLIDE 6: HUD MOCKUP & ANIMATOR GRAPH
+           ===================================================================== */
+        .hud-mockup {
+            background: linear-gradient(150deg, #0b2440 0%, #07192d 60%, #040d18 100%);
+            border: 2px solid var(--border-strong);
+            border-radius: 16px;
+            padding: 20px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 24px;
+            position: relative;
+        }
+
+        .hud-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 340px;
+        }
+
+        .hud-timer {
+            font-family: var(--font-mono);
+            font-size: 38px;
+            font-weight: 700;
+            color: #ffffff;
+            background: rgba(2, 8, 16, 0.8);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            padding: 10px 22px;
+            border-radius: 12px;
+            letter-spacing: 0.08em;
+        }
+
+        .state-pill-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .anim-node {
+            padding: 14px 14px;
+            border-radius: 12px;
+            background: var(--surface-deep);
+            border: 1px solid var(--border-subtle);
+            text-align: center;
+        }
+
+        .anim-node.active-node {
+            border-color: var(--accent-aqua);
+            background: rgba(34, 211, 238, 0.12);
+        }
+
+        .anim-node .name {
+            font-family: var(--font-mono);
+            font-size: 16px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .anim-node .meta {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* =====================================================================
+           SLIDE 7: ARCHITECTURE HUB & CONTRACTS
+           ===================================================================== */
+        .arch-diagram {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px 36px;
+            position: relative;
+        }
+
+        .arch-center-bar {
+            background: linear-gradient(90deg, rgba(14, 116, 144, 0.42), rgba(2, 132, 199, 0.36), rgba(14, 116, 144, 0.42));
+            border: 2px solid var(--accent-aqua);
+            border-radius: 16px;
+            padding: 16px 28px;
+            text-align: center;
+            font-family: var(--font-mono);
+            font-size: 17px;
+            color: #e0f2fe;
+            letter-spacing: 0.02em;
+        }
+
+        /* =====================================================================
+           SLIDE 9: CRUMBLING STATE FLOW
+           ===================================================================== */
+        .state-chain {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: nowrap;
+        }
+
+        .state-chip {
+            flex: 1;
+            padding: 12px 10px;
+            border-radius: 10px;
+            text-align: center;
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 700;
+            background: var(--surface-deep);
+            border: 1px solid var(--border-subtle);
+            color: #f8fafc;
+        }
+
+        .state-chip.shake { border-color: var(--accent-orange); background: rgba(255, 107, 43, 0.16); color: #fed7aa; }
+        .state-chip.gone { border-color: var(--accent-crimson); background: rgba(251, 113, 133, 0.14); color: #fecdd3; }
+        .state-chip.respawn { border-color: var(--accent-emerald); background: rgba(52, 211, 153, 0.14); color: #a7f3d0; }
+
+        /* =====================================================================
+           SLIDE 10: FORMULA + UNDERWATER VISUAL SWATCHES
+           ===================================================================== */
+        .formula-strip {
+            background: var(--surface-deep);
+            border: 1px solid var(--border-strong);
+            border-left: 6px solid var(--accent-aqua);
+            border-radius: 14px;
+            padding: 18px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 24px;
+            font-family: var(--font-mono);
+            font-size: 20px;
+            color: #e0f2fe;
+        }
+
+        .visual-swatch {
+            height: 112px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            font-family: var(--font-mono);
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+        }
+
+        .swatch-dry {
+            background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+            color: #f8fafc;
+        }
+
+        .swatch-sub {
+            background: radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.65), rgba(7, 56, 94, 0.96));
+            box-shadow: inset 0 0 42px rgba(2, 24, 43, 0.92);
+            color: #e0f2fe;
+        }
+
+        .swatch-low {
+            background: radial-gradient(circle at 50% 50%, rgba(14, 74, 110, 0.62) 28%, rgba(190, 18, 60, 0.92) 100%);
+            box-shadow: inset 0 0 48px rgba(225, 29, 72, 0.95);
+            color: #ffe4e6;
+        }
+
+        /* =====================================================================
+           SLIDE 11: BONUS SHARK AI MODULES GRID
+           ===================================================================== */
+        .module-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .module-tile {
+            background: var(--surface-deep);
+            border: 1px solid rgba(251, 191, 36, 0.28);
+            border-radius: 12px;
+            padding: 13px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .module-tile .m-name {
+            font-family: var(--font-mono);
+            font-size: 16px;
+            font-weight: 700;
+            color: #fef08a;
+        }
+
+        .module-tile .m-desc {
+            font-size: 15px;
+            color: var(--text-secondary);
+            line-height: 1.32;
+        }
+
+        .layer-card {
+            display: grid;
+            grid-template-columns: 96px 1fr;
+            gap: 14px;
+            align-items: center;
+            background: var(--surface-deep);
+            border: 1px solid rgba(251, 113, 133, 0.30);
+            border-radius: 12px;
+            padding: 12px 16px;
+        }
+
+        .layer-tag {
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 700;
+            color: #fecdd3;
+            background: rgba(251, 113, 133, 0.16);
+            border: 1px solid rgba(251, 113, 133, 0.45);
+            padding: 6px 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        /* =====================================================================
+           SLIDE 12: 7-STEP PROCESS TIMELINE
+           ===================================================================== */
+        .process-track {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 12px;
+        }
+
+        .process-step {
+            background: var(--surface-panel);
+            border: 1px solid rgba(52, 211, 153, 0.38);
+            border-top: 4px solid var(--accent-emerald);
+            border-radius: 12px;
+            padding: 12px 14px;
+            text-align: center;
+        }
+
+        .process-step.current {
+            border-color: var(--accent-orange);
+            border-top: 4px solid var(--accent-orange);
+            background: rgba(255, 107, 43, 0.16);
+        }
+
+        .p-num {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--accent-emerald);
+            letter-spacing: 0.08em;
+        }
+
+        .process-step.current .p-num { color: var(--accent-orange); }
+
+        .p-title {
+            font-size: 17px;
+            font-weight: 800;
+            color: #ffffff;
+            margin-top: 2px;
+        }
+
+        /* =====================================================================
+           SLIDE 14: DEMO TIMELINE & CLOSING
+           ===================================================================== */
+        .demo-step {
+            display: grid;
+            grid-template-columns: 52px 1fr;
+            gap: 16px;
+            align-items: center;
+            background: var(--surface-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 16px 20px;
+        }
+
+        .demo-idx {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(34, 211, 238, 0.15));
+            border: 1px solid var(--accent-aqua);
+            color: #e0f2fe;
+            font-family: var(--font-display);
+            font-size: 24px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .deliverable-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 13px 18px;
+            border-radius: 12px;
+            background: var(--surface-deep);
+            border: 1px solid var(--border-subtle);
+            font-size: 18px;
+            gap: 16px;
+        }
+
+        .deliverable-row strong { color: #ffffff; white-space: nowrap; }
+        .deliverable-row span { font-family: var(--font-mono); font-size: 15px; color: #7dd3fc; }
+
+        .closing-hero {
+            background: linear-gradient(135deg, rgba(14, 116, 144, 0.35), rgba(6, 22, 40, 0.92));
+            border: 1px solid var(--border-glow);
+            border-radius: 20px;
+            padding: 36px 32px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* =====================================================================
+           EXTERNAL PRESENTATION CHROME (OUTSIDE .deck-stage)
+           Uses clamp() safely since it lives outside the fixed 1920×1080 stage.
+           ===================================================================== */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 4px;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-aqua), var(--accent-orange));
+            transition: width 0.32s ease;
+            z-index: 1200;
+            pointer-events: none;
+        }
+
+        .deck-controls {
+            bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(4, 13, 25, 0.92);
+            border: 1px solid rgba(56, 189, 248, 0.34);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(12px);
+            max-width: 96vw;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 960px) {
+            .deck-controls .chapter-btn,
+            .deck-controls .hide-sm {
+                display: none;
+            }
+            .deck-controls {
+                bottom: 18px;
+                padding: 6px 14px;
+                gap: 10px;
+            }
+        }
+
+        .ctrl-btn {
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.30);
+            color: #e0f2fe;
+            height: 30px;
+            min-width: 30px;
+            padding: 0 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+        }
+
+        .ctrl-btn:hover {
+            background: rgba(56, 189, 248, 0.28);
+            border-color: var(--accent-aqua);
+        }
+
+        .ctrl-btn.chapter-btn {
+            background: transparent;
+            border-color: transparent;
+            color: var(--text-muted);
+            padding: 0 9px;
+            font-size: 11px;
+        }
+
+        .ctrl-btn.chapter-btn.active {
+            background: rgba(56, 189, 248, 0.22);
+            border-color: rgba(56, 189, 248, 0.55);
+            color: #ffffff;
+        }
+
+        .ctrl-btn.timer-btn {
+            background: rgba(52, 211, 153, 0.14);
+            border-color: rgba(52, 211, 153, 0.42);
+            color: #a7f3d0;
+            min-width: 68px;
+        }
+
+        .ctrl-btn.timer-btn.warn {
+            background: rgba(255, 107, 43, 0.22);
+            border-color: rgba(255, 107, 43, 0.65);
+            color: #fed7aa;
+        }
+
+        .ctrl-btn.timer-btn.danger {
+            background: rgba(251, 113, 133, 0.25);
+            border-color: rgba(251, 113, 133, 0.78);
+            color: #ffe4e6;
+        }
+
+        .ctrl-sep {
+            width: 1px;
+            height: 18px;
+            background: rgba(148, 163, 184, 0.25);
+            margin: 0 2px;
+            flex-shrink: 0;
+        }
+
+        .slide-counter {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-primary);
+            min-width: 52px;
+            text-align: center;
+        }
+
+        /* =====================================================================
+           INLINE EDIT MODE (JS-controlled hover hotzone with 400ms grace timeout)
+           ===================================================================== */
+        .edit-hotzone {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 80px;
+            height: 80px;
+            z-index: 10000;
+            cursor: pointer;
+        }
+
+        .edit-toggle {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1px solid rgba(56, 189, 248, 0.5);
+            background: rgba(6, 18, 32, 0.92);
+            color: #e0f2fe;
+            font-size: 18px;
+            cursor: pointer;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease, background 0.2s ease;
+            z-index: 10001;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .edit-toggle.show,
+        .edit-toggle.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .edit-toggle.active {
+            background: var(--accent-orange);
+            border-color: #ffffff;
+            color: #061220;
+        }
+
+        .edit-banner {
+            position: fixed;
+            top: 16px;
+            left: 72px;
+            padding: 9px 16px;
+            border-radius: 999px;
+            background: rgba(255, 107, 43, 0.95);
+            color: #061220;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 700;
+            z-index: 10001;
+            display: none;
+            align-items: center;
+            gap: 10px;
+        }
+
+        body.edit-mode .edit-banner { display: flex; }
+
+        body.edit-mode [data-editable="true"] {
+            outline: 1px dashed rgba(255, 107, 43, 0.65);
+            outline-offset: 4px;
+            border-radius: 4px;
+            cursor: text;
+        }
+
+        /* =====================================================================
+           PRINT / PDF EXPORT (Exact 1920×1080 dark landscape pages)
+           ===================================================================== */
+        @media print {
+            @page { size: 1920px 1080px; margin: 0; }
+            html, body {
+                background: #061220 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .progress-bar, .edit-hotzone, .edit-toggle, .edit-banner, #ambientCanvas {
+                display: none !important;
+            }
+            .reveal {
+                opacity: 1 !important;
+                transform: none !important;
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- External Progress Bar -->
+    <div class="progress-bar" id="progressBar"></div>
+
+    <!-- External Inline Editing Affordance (Hotzone + Toggle + Status Pill) -->
+    <div class="edit-hotzone" id="editHotzone" title="Hover or press E to edit slides"></div>
+    <button class="edit-toggle" id="editToggle" title="Toggle Edit Mode (E)" aria-label="Toggle Edit Mode">✎</button>
+    <div class="edit-banner" id="editBanner">
+        <span>EDIT MODE · Click text to edit · Ctrl+S to export HTML</span>
+        <button id="saveHtmlBtn" style="background:#061220;color:#fff;border:none;border-radius:999px;padding:4px 10px;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;">Save File</button>
+    </div>
+
+    <!-- =====================================================================
+         FIXED 1920×1080 PRESENTATION STAGE
+         All slides live inside .deck-stage and scale uniformly to any screen.
+         ===================================================================== -->
+    <div class="deck-viewport">
+        <main class="deck-stage" id="deckStage">
+            <canvas id="ambientCanvas" width="1920" height="1080"></canvas>
+
+            <!-- =============================================================
+                 SLIDE 1 — HERO COVER (GROUP 01 · INTRODUCTION)
+                 ============================================================= -->
+            <section class="slide mood-hero" data-group="1">
+                <div class="slide-inner">
+                    <div class="hero-grid">
+                        <div>
+                            <div class="eyebrow cyan reveal d1">CADT · IDT · Game Development Final Project (40% of Grade)</div>
+                            <h1 class="hero-title reveal d2">ESCAPE THE<br><span class="hero-gradient">FLOODED</span><br>BUILDING</h1>
+                            <p class="hero-subtitle reveal d3">
+                                Three flooded stories. One rising tide. One apex predator. Ascend from the submerged basement to the rooftop rescue helicopter before the water claims everything.
+                            </p>
+                            <div class="hero-pills reveal d4">
+                                <span class="badge">Unity 6 (6000.3.8f1) URP</span>
+                                <span class="badge emerald">Playable 3D Survival Platformer</span>
+                                <span class="badge gold">★ Bonus Track: Autonomous Shark AI</span>
+                            </div>
+                            <div class="hero-meta-grid reveal d5">
+                                <div class="hero-meta-item">
+                                    <div class="lbl">Team</div>
+                                    <div class="val">Group 3 (4 Members)</div>
+                                </div>
+                                <div class="hero-meta-item">
+                                    <div class="lbl">Lecturer</div>
+                                    <div class="val">Dr. VA Hongly</div>
+                                </div>
+                                <div class="hero-meta-item">
+                                    <div class="lbl">Presentation</div>
+                                    <div class="val">Dec 24–25, 2026</div>
+                                </div>
+                                <div class="hero-meta-item">
+                                    <div class="lbl">Format</div>
+                                    <div class="val">7m Pitch + 5m Q&amp;A</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Vertical Flood Elevation Telemetry Rail -->
+                        <aside class="elevation-rail reveal d4" aria-label="Building Elevation Summary">
+                            <div class="rail-header">
+                                <span>Building Elevation</span>
+                                <span>Main.unity</span>
+                            </div>
+                            <div class="rail-tier roof">
+                                <div class="rail-m" style="color:var(--accent-emerald);">28.45m</div>
+                                <div>
+                                    <div class="rail-desc">Rooftop Rescue Pad</div>
+                                    <div class="rail-sub">WinTrigger · Victory Extraction</div>
+                                </div>
+                            </div>
+                            <div class="rail-tier">
+                                <div class="rail-m" style="color:var(--accent-aqua);">26.50m</div>
+                                <div>
+                                    <div class="rail-desc">Flood Peak Ceiling</div>
+                                    <div class="rail-sub">WaterBody Max Height</div>
+                                </div>
+                            </div>
+                            <div class="rail-tier z3">
+                                <div class="rail-m">70–100%</div>
+                                <div>
+                                    <div class="rail-desc">Zone 3 · Attic &amp; Office</div>
+                                    <div class="rail-sub">2.2× Rise · Crumbling Rafters</div>
+                                </div>
+                            </div>
+                            <div class="rail-tier z2">
+                                <div class="rail-m">35–70%</div>
+                                <div>
+                                    <div class="rail-desc">Zone 2 · Living &amp; Dining</div>
+                                    <div class="rail-sub">1.5× Rise · Shark &amp; Float Platforms</div>
+                                </div>
+                            </div>
+                            <div class="rail-tier z1">
+                                <div class="rail-m">0–35%</div>
+                                <div>
+                                    <div class="rail-desc">Zone 1 · Basement &amp; Foyer</div>
+                                    <div class="rail-sub">1.0× Rise · Climb &amp; Swim Intro</div>
+                                </div>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:13px;color:var(--text-muted);padding-top:4px;">
+                                <span>0.00m FLOOR ANCHOR</span>
+                                <span>29 C# SCRIPTS · 8.6K LOC</span>
+                            </div>
+                        </aside>
+                    </div>
+                </div>
+                <svg class="wave-silhouette" viewBox="0 0 1920 220" preserveAspectRatio="none" aria-hidden="true">
+                    <path fill="#38bdf8" fill-opacity="0.55" d="M0,110L80,126C160,142,320,174,480,164C640,154,800,104,960,96C1120,88,1280,122,1440,138C1600,154,1760,152,1840,151L1920,150L1920,220L0,220Z"/>
+                    <path fill="#22d3ee" fill-opacity="0.35" d="M0,152L120,138C240,124,480,96,720,112C960,128,1200,188,1440,184C1680,180,1800,132,1860,118L1920,104L1920,220L0,220Z"/>
+                </svg>
+            </section>
+
+            <!-- =============================================================
+                 SLIDE 2 — CONCEPT, COMPLIANCE & 4-PILLAR TEAM OWNERSHIP
+                 ============================================================= -->
+            <section class="slide" data-group="1">
+                <div class="slide-inner">
+                    <div class="slide-header reveal d1">
+                        <div>
+                            <div class="eyebrow">01 · Introduction &amp; Team Ownership</div>
+                            <h2>Concept, Compliance &amp; Group 3 Roles</h2>
+                        </div>
+                        <div class="header-right">
+                            <span class="group-pill">Group 01 · Intro &amp; Team</span>
+                        </div>
+                    </div>
+
+                    <div class="slide-body">
+                        <div style="display:grid;grid-template-columns:720px 1fr;gap:30px;align-items:stretch;">
+                            <!-- Left: High Concept + CADT Compliance Checklist -->
+                            <div style="display:flex;flex-direction:column;gap:20px;">
+                                <div class="card left-cyan reveal d2">
+                                    <h3>Story &amp; High Concept</h3>
+                                    <p>
+                                        During a catastrophic storm, a nearby river bursts into a 3-story residential home—sweeping an aggressive predator shark indoors. As the trapped homeowner, your only escape is climbing unstable furniture and swimming flooded halls to reach the rooftop rescue pad.
+                                    </p>
+                                </div>
+                                <div class="card top-emerald reveal d3" style="flex:1;">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                                        <h3>CADT Requirements Checklist</h3>
+                                        <span class="badge emerald">5 / 5 Met</span>
+                                    </div>
+                                    <div class="compliance-list">
+                                        <div class="compliance-row"><span class="check-dot">✓</span><span>Playable 3D Game built in <strong>Unity 6 (6000.3.8f1) URP</strong></span></div>
+                                        <div class="compliance-row"><span class="check-dot">✓</span><span><strong>2 Required Scenes:</strong> <code>GameMenu.unity</code> + <code>Main.unity</code></span></div>
+                                        <div class="compliance-row"><span class="check-dot">✓</span><span>Core mechanics, live UI HUD, win/lose &amp; audio event hooks</span></div>
+                                        <div class="compliance-row"><span class="check-dot">✓</span><span>Legal/free asset packs + custom shaders &amp; original scripts</span></div>
+                                        <div class="compliance-row"><span class="check-dot">✓</span><span>100% academic-safe · zero real-money or chance mechanics</span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right: 2×2 Team Ownership Matrix -->
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+                                <div class="card top-cyan reveal d2">
+                                    <span class="member-num" style="color:var(--accent-cyan);">Member 01 · Leader &amp; Coder</span>
+                                    <h3>Mr. Kheng Sokthearith</h3>
+                                    <p style="font-size:17px;color:#bae6fd;font-weight:600;">Group A — Core, Player, Anim &amp; UI</p>
+                                    <ul class="clean">
+                                        <li><code>GameManager</code> state flow &amp; build packaging</li>
+                                        <li><code>PlayerMovement</code> &amp; <code>ThirdPersonCamera</code></li>
+                                        <li>Mixamo <code>PlayerAnimator</code> (6 clips)</li>
+                                        <li><code>MainMenuController</code> &amp; <code>PlayerHUD</code></li>
+                                    </ul>
+                                </div>
+
+                                <div class="card top-orange reveal d3">
+                                    <span class="member-num" style="color:var(--accent-orange);">Member 02 · Designer</span>
+                                    <h3>Mr. Yeat David</h3>
+                                    <p style="font-size:17px;color:#fed7aa;font-weight:600;">Group B — Environment &amp; Platforms</p>
+                                    <ul class="clean orange">
+                                        <li>3-zone split-room building layout</li>
+                                        <li><code>FloatingPlatform</code> &amp; <code>CrumblingPlatform</code></li>
+                                        <li><code>EnvironmentStage12Upgrader</code> tool</li>
+                                        <li>7 textured URP materials &amp; storm lighting</li>
+                                    </ul>
+                                </div>
+
+                                <div class="card top-aqua reveal d4">
+                                    <span class="member-num" style="color:var(--accent-aqua);">Member 03 · Coder &amp; VFX</span>
+                                    <h3>Mr. Thang Saoly</h3>
+                                    <p style="font-size:17px;color:#a5f3fc;font-weight:600;">Group C — Water System &amp; VFX</p>
+                                    <ul class="clean">
+                                        <li><code>WaterBody</code> 3-zone rising flood engine</li>
+                                        <li><code>IWaterSubmergible</code> decoupled contract</li>
+                                        <li><code>UnderwaterVisualController</code> URP fog/tint</li>
+                                        <li><code>WaterVFXController</code>, shader &amp; unit tests</li>
+                                    </ul>
+                                </div>
+
+                                <div class="card top-gold reveal d5">
+                                    <span class="member-num" style="color:var(--accent-gold);">Member 04 · Coder, Anim &amp; QA</span>
+                                    <h3>Mr. Tiek Chhunhour</h3>
+                                    <p style="font-size:17px;color:#fef08a;font-weight:600;">Group D — Predator AI &amp; Rescue</p>
+                                    <ul class="clean gold">
+                                        <li>Autonomous <code>SharkAI</code> ★ Bonus Feature</li>
+                                        <li>7 modular AI scripts + 3-layer avoidance</li>
+                                        <li><code>SharkTailWave</code> procedural swimming</li>
+                                        <li>Rooftop <code>WinTrigger</code> &amp; Alpha QA sweep</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Escape the Flooded Building · Group 3 (CADT — IDT)</span>
+                        <span>Rubric: Concept &amp; Objective (15%) · Slide 2 / 14</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 SLIDE 3 — CORE GAMEPLAY LOOP, CONTROLS & VITALS
+                 ============================================================= -->
+            <section class="slide" data-group="2">
+                <div class="slide-inner">
+                    <div class="slide-header reveal d1">
+                        <div>
+                            <div class="eyebrow cyan">02 · Gameplay &amp; Core Mechanics</div>
+                            <h2>Core Loop, Controls &amp; Survival Vitals</h2>
+                        </div>
+                        <div class="header-right">
+                            <span class="group-pill">Group 02 · Gameplay</span>
+                        </div>
+                    </div>
+
+                    <div class="slide-body" style="gap:24px;">
+                        <!-- Top 5-step Gameplay Loop -->
+                        <div class="reveal d2">
+                            <div class="flow-strip">
+                                <div class="flow-node">
+                                    <div class="flow-step">Step 01</div>
+                                    <div class="flow-title">Main Menu</div>
+                                    <div class="flow-sub">GameMenu.unity</div>
+                                </div>
+                                <div class="flow-arrow">→</div>
+                                <div class="flow-node">
+                                    <div class="flow-step">Step 02</div>
+                                    <div class="flow-title">Climb &amp; Jump</div>
+                                    <div class="flow-sub">Furniture &amp; Stairs</div>
+                                </div>
+                                <div class="flow-arrow">→</div>
+                                <div class="flow-node">
+                                    <div class="flow-step">Step 03</div>
+                                    <div class="flow-title">Swim &amp; Dive</div>
+                                    <div class="flow-sub">Submerged Rooms</div>
+                                </div>
+                                <div class="flow-arrow">→</div>
+                                <div class="flow-node danger">
+                                    <div class="flow-step" style="color:var(--accent-crimson);">Step 04</div>
+                                    <div class="flow-title">Evade &amp; Breathe</div>
+                                    <div class="flow-sub">Shark &amp; Oxygen</div>
+                                </div>
+                                <div class="flow-arrow">→</div>
+                                <div class="flow-node win">
+                                    <div class="flow-step" style="color:var(--accent-emerald);">Step 05</div>
+                                    <div class="flow-title">Rooftop Rescue</div>
+                                    <div class="flow-sub">Victory Trigger</div>
+                                </div>
+                            </div>
+                            <div style="display:flex;justify-content:center;gap:28px;margin-top:12px;font-family:var(--font-mono);font-size:14px;color:var(--text-muted);">
+                                <span>⏸ <strong>Pause Menu:</strong> [ESC / Start] freezes simulation cleanly</span>
+                                <span>·</span>
+                                <span style="color:#fecdd3;">✕ <strong>Lose Conditions:</strong> Breath hits 0% (Drowning) OR HP hits 0 (Shark Bite)</span>
+                            </div>
+                        </div>
+
+                        <!-- Bottom 2-Column: Controls + Vitals -->
+                        <div class="grid-2" style="align-items:stretch;">
+                            <div class="card top-cyan reveal d3">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <h3>Dual Input Controls</h3>
+                                    <span class="badge">New Input System</span>
+                                </div>
+                                <table class="deck-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Action</th>
+                                            <th>Keyboard / Mouse</th>
+                                            <th>Gamepad</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td><strong>Move / Swim</strong></td><td><code>W A S D</code></td><td>Left Stick</td></tr>
+                                        <tr><td><strong>Jump / Ascend</strong></td><td><code>Space</code></td><td>South (<code>A / ×</code>)</td></tr>
+                                        <tr><td><strong>Dive Underwater</strong></td><td><code>Left Ctrl / C</code></td><td>RT / <code>B</code></td></tr>
+                                        <tr><td><strong>Orbit Camera</strong></td><td>Mouse Look</td><td>Right Stick</td></tr>
+                                        <tr><td><strong>Pause / Resume</strong></td><td><code>Esc</code></td><td>Start / Options</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="card top-crimson reveal d4" style="justify-content:space-between;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <h3>Survival Vitals &amp; Physics Tuning</h3>
+                                    <span class="badge crimson">Real-Time HUD</span>
+                                </div>
+
+                                <div class="vital-row">
+                                    <div class="vital-meta">
+                                        <span>Health Points (HP)</span>
+                                        <span style="font-family:var(--font-mono);color:var(--accent-emerald);">100 / 100 HP</span>
+                                    </div>
+                                    <div class="vital-track"><div class="vital-fill-hp"></div></div>
+                                    <p style="font-size:16px;color:var(--text-muted);">Shark bite: <strong>−25 to −35 HP</strong> · Drowning at 0% breath: <strong>−15 HP/s</strong></p>
+                                </div>
+
+                                <div class="vital-row">
+                                    <div class="vital-meta">
+                                        <span>Breath Gauge (O₂)</span>
+                                        <span style="font-family:var(--font-mono);color:var(--accent-aqua);">100% (10s max)</span>
+                                    </div>
+                                    <div class="vital-track"><div class="vital-fill-breath"></div></div>
+                                    <p style="font-size:16px;color:var(--text-muted);">Head offset <code>1.4m</code> · <strong>−10%/s</strong> submerged · <strong>+30%/s</strong> recovery · <strong>&lt;25%</strong> red vignette</p>
+                                </div>
+
+                                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+                                    <div style="background:var(--surface-deep);border:1px solid var(--border-subtle);border-radius:10px;padding:12px;text-align:center;">
+                                        <div style="font-family:var(--font-display);font-size:28px;color:var(--accent-cyan);">6.5</div>
+                                        <div style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted);">RUN m/s</div>
+                                    </div>
+                                    <div style="background:var(--surface-deep);border:1px solid var(--border-subtle);border-radius:10px;padding:12px;text-align:center;">
+                                        <div style="font-family:var(--font-display);font-size:28px;color:var(--accent-aqua);">2.8m</div>
+                                        <div style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted);">JUMP APEX</div>
+                                    </div>
+                                    <div style="background:var(--surface-deep);border:1px solid var(--border-subtle);border-radius:10px;padding:12px;text-align:center;">
+                                        <div style="font-family:var(--font-display);font-size:28px;color:var(--accent-orange);">5.0</div>
+                                        <div style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted);">SWIM m/s</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Escape the Flooded Building · PlayerMovement.cs &amp; GameManager.cs</span>
+                        <span>Group 02 · Gameplay · Slide 3 / 14</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 SLIDE 4 — VERTICAL 3-ZONE PROGRESSION + CHART.JS ESCALATION
+                 ============================================================= -->
+            <section class="slide mood-warm" data-group="2">
+                <div class="slide-inner">
+                    <div class="slide-header reveal d1">
+                        <div>
+                            <div class="eyebrow">02 · Vertical Level Design &amp; Pacing</div>
+                            <h2>3-Zone Building &amp; Flood Escalation</h2>
+                        </div>
+                        <div class="header-right">
+                            <span class="group-pill orange">Group 02 · Gameplay</span>
+                        </div>
+                    </div>
+
+                    <div class="slide-body">
+                        <div style="display:grid;grid-template-columns:1.18fr 0.82fr;gap:30px;align-items:center;">
+                            <!-- Left: Architectural Cutaway Diagram -->
+                            <div class="cutaway-stack reveal d2">
+                                <div class="cutaway-tier roof">
+                                    <div class="tier-badge-col">
+                                        <div class="tier-name" style="color:var(--accent-emerald);">ROOFTOP</div>
+                                        <div class="tier-range">28.45m · Finish</div>
+                                    </div>
+                                    <p style="font-size:18px;">Carved rooftop hatch leads straight to <strong>Finish Pad</strong> rescue helicopter trigger (<code>WinTrigger.cs</code>) — Victory!</p>
+                                    <div class="tier-speed" style="color:var(--accent-emerald);">WIN</div>
+                                </div>
+
+                                <div class="cutaway-tier z3">
+                                    <div class="tier-badge-col">
+                                        <div class="tier-name" style="color:var(--accent-crimson);">ZONE 3 · Attic</div>
+                                        <div class="tier-range">70%–100% Flood</div>
+                                    </div>
+                                    <p style="font-size:18px;">Bedroom &amp; Office split wall (High Pass), narrow cross-beam, and <strong>2 crumbling rafters</strong> under intense flood pressure.</p>
+                                    <div class="tier-speed" style="color:var(--accent-crimson);">2.2×</div>
+                                </div>
+
+                                <div class="cutaway-tier z2">
+                                    <div class="tier-badge-col">
+                                        <div class="tier-name" style="color:var(--accent-orange);">ZONE 2 · Living</div>
+                                        <div class="tier-range">35%–70% Flood</div>
+                                    </div>
+                                    <p style="font-size:18px;">Kitchen &amp; Living split wall (High Pass + Flooded Swim Pass), 6-step climb, <strong>FloatingPlatform</strong>, and patrolling <strong>SharkAI</strong>.</p>
+                                    <div class="tier-speed" style="color:var(--accent-orange);">1.5×</div>
+                                </div>
+
+                                <div class="cutaway-tier z1">
+                                    <div class="tier-badge-col">
+                                        <div class="tier-name" style="color:var(--accent-cyan);">ZONE 1 · Basement</div>
+                                        <div class="tier-range">0%–35% Flood</div>
+                                    </div>
+                                    <p style="font-size:18px;">Sturdy sofas, workbenches &amp; Half-Turn staircase. Gentle rise teaches jumping, camera look, and swimming safely.</p>
+                                    <div class="tier-speed" style="color:var(--accent-cyan);">1.0×</div>
+                                </div>
+                            </div>
+
+                            <!-- Right: Chart.js Flood Speed Escalation -->
+                            <div class="card top-cyan reveal d3" style="gap:16px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <h3>Flood Rise Speed by Zone</h3>
+                                    <span class="badge orange">Base: 0.15 m/s</span>
+                                </div>
+                                <div class="chart-frame" id="zoneChartContainer">
+                                    <canvas id="zoneEscalationChart"></canvas>
+                                </div>
+                                <div style="background:var(--surface-deep);border-left:4px solid var(--accent-aqua);border-radius:10px;padding:14px 18px;">
+                                    <p style="font-size:17px;color:#e0f2fe;">
+                                        <strong>Pacing Arc:</strong> Calm onboarding (<code>0.15 m/s</code>) escalates into shark danger (<code>0.225 m/s</code>) and peaks at a frantic rooftop sprint (<code>0.33 m/s</code>).
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Escape the Flooded Building · WaterBody.cs &amp; EnvironmentStage12Upgrader.cs</span>
+                        <span>Group 02 · Gameplay · Slide 4 / 14</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 SLIDE 5 — ART DIRECTION, CUSTOM SHADERS & LIGHTING MOOD
+                 ============================================================= -->
+            <section class="slide" data-group="3">
+                <div class="slide-inner">
+                    <div class="slide-header reveal d1">
+                        <div>
+                            <div class="eyebrow cyan">03 · Design &amp; Art Direction</div>
+                            <h2>Low-Poly URP, Shaders &amp; Storm Lighting</h2>
+                        </div>
+                        <div class="header-right">
+                            <span class="group-pill">Group 03 · Art &amp; UI</span>
+                        </div>
+                    </div>
+
+                    <div class="slide-body" style="gap:24px;">
+                        <div class="grid-3">
+                            <div class="card top-cyan reveal d2">
+                                <span class="badge" style="width:fit-content;">Visual Style</span>
+                                <h3>Stylized Low-Poly 3D</h3>
+                                <ul class="clean">
+                                    <li>Clean silhouettes ensure instant jump-target readability during fast vertical climbs.</li>
+                                    <li>Strong palette contrast: warm interior wood &amp; concrete vs. luminous aqua floodwater.</li>
+                                    <li>Lightweight URP materials keep frame rates smooth on standard student laptops.</li>
+                                </ul>
+                            </div>
+
+                            <div class="card top-aqua reveal d3">
+                                <span class="badge" style="width:fit-content;">Custom Shader Graphs</span>
+                                <h3>Water &amp; Predator Shaders</h3>
+                                <ul class="clean">
+                                    <li><code>CartoonWater.shadergraph</code>: Voronoi foam ripples + animated wave vertex motion.</li>
+                                    <li><code>RenderFace: Both</code> keeps surface clearly visible from both above and underneath.</li>
+                                    <li><code>SharkSwimShader.shadergraph</code> adds smooth GPU-side lateral swim undulation.</li>
+                                </ul>
+                            </div>
+
+                            <div class="card top-orange reveal d4">
+                                <span class="badge orange" style="width:fit-content;">Environmental Storytelling</span>
+                                <h3>Storm Lighting Mood</h3>
+                                <ul class="clean orange">
+                                    <li>Dim shadowed basement &amp; lower halls build claustrophobic flood tension.</li>
+                                    <li>Bright storm-lit upper openings &amp; skylight act as <strong>natural leading lines</strong> upward.</li>
+                                    <li>Warm orange <code>MaterialPropertyBlock</code> tint flags crumbling Zone 3 rafters clearly.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Legal Assets & Original Materials Bar -->
+                        <div class="card left-emerald reveal d5">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                                <h3>Legal Asset Attribution &amp; Original URP Materials</h3>
+                                <span class="badge emerald">100% Free / Original Assets</span>
+                            </div>
+                            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;">
+                                <div style="background:var(--surface-deep);border:1px solid var(--border-subtle);border-radius:12px;padding:14px 16px;">
+                                    <div style="font-size:17px;font-weight:800;color:#fff;">LowPolyInteriorsFree</div>
+                                    <div style="font-size:14px;color:var(--text-muted);margin-top:4px;">Unity Asset Store · rooms, stairs &amp; household furniture</div>
+                                </div>
+                                <div style="background:var(--surface-deep);border:1px solid var(--border-subtle);border-radius:12px;padding:14px 16px;">
+                                    <div style="font-size:17px;font-weight:800;color:#fff;">Male3 + Mixamo Clips</div>
+                                    <div style="font-size:14px;color:var(--text-muted);margin-top:4px;">Playable homeowner rig with 6 humanoid animations</div>
+                                </div>
+                                <div style="background:var(--surface-deep);border:1px solid var(--border-subtle);border-radius:12px;padding:14px 16px;">
+                                    <div style="font-size:17px;font-weight:800;color:#fff;">Fish PolyPack &amp; SharkV1</div>
+                                    <div style="font-size:14px;color:var(--text-muted);margin-top:4px;">Alstra Infinite free pack + custom rigged predator FBX</div>
+                                </div>
+                                <div style="background:var(--surface-deep);border:1px solid var(--border-subtle);border-radius:12px;padding:14px 16px;">
+                                    <div style="font-size:17px;font-weight:800;color:#fff;">7 Custom Stage2 Materials</div>
+                                    <div style="font-size:14px;color:var(--text-muted);margin-top:4px;">Concrete, Oak Herringbone, Dark Stair, Glass Rail &amp; Rafter</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Escape the Flooded Building · Assets/Project/Materials/</span>
+                        <span>Rubric: Design (15%) · Slide 5 / 14</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 SLIDE 6 — UI/UX PIPELINE & 3D MIXAMO ANIMATIONS
+                 ============================================================= -->
+            <section class="slide" data-group="3">
+                <div class="slide-inner">
+                    <div class="slide-header reveal d1">
+                        <div>
+                            <div class="eyebrow">03 · UI/UX &amp; Character Animation</div>
+                            <h2>Live HUD &amp; Mixamo Animator (PR #22)</h2>
+                        </div>
+                        <div class="header-right">
+                            <span class="group-pill">Group 03 · Art &amp; UI</span>
+                        </div>
+                    </div>
+
+                    <div class="slide-body">
+                        <div class="grid-2" style="align-items:stretch;">
+                            <!-- Left: Scene Flow + Live HUD Visual Mockup -->
+                            <div class="card top-cyan reveal d2" style="gap:18px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <h3>UI/UX Pipeline &amp; Live HUD</h3>
+                                    <span class="badge">GameMenu → Main</span>
+                                </div>
+
+                                <div style="display:grid;grid-template-columns:1fr 24px 1fr 24px 1fr;align-items:center;gap:6px;text-align:center;">
+                                    <div style="background:var(--surface-deep);border:1px solid var(--border-strong);border-radius:10px;padding:12px 8px;">
+                                        <div style="font-family:var(--font-mono);font-size:14px;color:var(--accent-cyan);">INDEX 0</div>
+                                        <div style="font-size:16px;font-weight:800;color:#fff;">GameMenu</div>
+                                    </div>
+                                    <div style="color:var(--accent-aqua);font-weight:800;">→</div>
+                                    <div style="background:rgba(34,211,238,0.14);border:1px solid var(--accent-aqua);border-radius:10px;padding:12px 8px;">
+                                        <div style="font-family:var(--font-mono);font-size:14px;color:var(--accent-aqua);">INDEX 1</div>
+                                        <div style="font-size:16px;font-weight:800;color:#fff;">Main Level</div>
+                                    </div>
+                                    <div style="color:var(--accent-aqua);font-weight:800;">→</div>
+                                    <div style="background:var(--surface-deep);border:1px solid var(--accent-emerald);border-radius:10px;padding:12px 8px;">
+                                        <div style="font-family:var(--font-mono);font-size:14px;color:var(--accent-emerald);">END</div>
+                                        <div style="font-size:16px;font-weight:800;color:#fff;">Win / Retry</div>
+                                    </div>
+                                </div>
+
+                                <!-- Visual PlayerHUD Mockup -->
+                                <div class="hud-mockup">
+                                    <div class="hud-bars">
+                                        <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:13px;color:#a7f3d0;"><span>HEALTH</span><span>78%</span></div>
+                                        <div class="vital-track" style="height:16px;"><div class="vital-fill-hp"></div></div>
+                                        <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:13px;color:#7dd3fc;margin-top:4px;"><span>BREATH</span><span>64%</span></div>
+                                        <div class="vital-track" style="height:16px;"><div class="vital-fill-breath"></div></div>
+                                    </div>
+                                    <div class="hud-timer">02:14</div>
+                                </div>
+
+                                <ul class="clean">
+                                    <li><strong>Clear End Screens:</strong> Game Over prints exact cause (<em>Drowned</em> vs <em>Shark</em>); Victory displays final run time.</li>
+                                    <li><strong>Editor Automation:</strong> <code>MenuUIBuilder.cs</code> &amp; <code>PlayerHUDBuilder.cs</code> rebuild UI layouts cleanly on demand.</li>
+                                </ul>
+                            </div>
+
+                            <!-- Right: Mixamo Humanoid Animator + Procedural Shark -->
+                            <div class="card top-emerald reveal d3" style="gap:18px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <h3>3D Animations &amp; Blend Trees</h3>
+                                    <span class="badge emerald">PR #22 Merged</span>
+                                </div>
+
+                                <div class="state-pill-grid">
+                                    <div class="anim-node"><div class="name">Idle</div><div class="meta">Speed ≈ 0</div></div>
+                                    <div class="anim-node"><div class="name">Walk</div><div class="meta">Low Speed</div></div>
+                                    <div class="anim-node"><div class="name">Run</div><div class="meta">Full Speed</div></div>
+                                    <div class="anim-node active-node"><div class="name">Jump</div><div class="meta">!IsGrounded</div></div>
+                                    <div class="anim-node active-node"><div class="name">Tread</div><div class="meta">Swim Idle</div></div>
+                                    <div class="anim-node active-node"><div class="name">Swim</div><div class="meta">IsSwimming</div></div>
+                                </div>
+
+                                <div style="background:var(--surface-deep);border:1px solid var(--border-subtle);border-radius:12px;padding:14px 18px;font-family:var(--font-mono);font-size:15px;color:#bae6fd;text-align:center;">
+                                    Parameters: <code>Speed</code> · <code>IsGrounded</code> · <code>IsSwimming</code> (root motion off)
+                                </div>
+
+                                <ul class="clean emerald">
+                                    <li><strong>Water-Jump Fix:</strong> Jumping out of water transitions straight to <code>Jump</code>—no awkward mid-air run pose.</li>
+                                    <li><strong>1-Click Pipeline:</strong> <code>MixamoClipExtractor.cs</code> &amp; <code>PlayerAnimatorBuilder.cs</code> extract 6 humanoid <code>.anim</code> clips.</li>
+                                    <li><strong>Predator Tail Wave:</strong> Procedural <code>SharkTailWave.cs</code> + <code>SharkTailAnimator.cs</code> scale tail frequency with turn speed.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Escape the Flooded Building · PlayerAnimator.controller &amp; SharkTailWave.cs</span>
+                        <span>Group 03 · Art &amp; UI · Slide 6 / 14</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 SLIDE 7 — MODULAR SYSTEM ARCHITECTURE OVERVIEW
+                 ============================================================= -->
+            <section class="slide" data-group="4">
+                <div class="slide-inner">
+                    <div class="slide-header reveal d1">
+                        <div>
+                            <div class="eyebrow cyan">04 · Technical Implementation Overview</div>
+                            <h2>4 Decoupled Systems, Zero Conflicts</h2>
+                        </div>
+                        <div class="header-right">
+                            <span class="group-pill">Group 04 · Tech (30%)</span>
+                        </div>
+                    </div>
+
+                    <div class="slide-body" style="gap:20px;">
+                        <!-- Top 4 KPI Stat Cards -->
+                        <div class="grid-4 reveal d2">
+                            <div class="stat-card">
+                                <div class="stat-num" style="color:var(--accent-cyan);">29</div>
+                                <div class="stat-label">Custom C# Scripts</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-num" style="color:var(--accent-aqua);">8,646</div>
+                                <div class="stat-label">Total Lines of C#</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-num" style="color:var(--accent-orange);">4</div>
+                                <div class="stat-label">Decoupled System Groups</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-num" style="color:var(--accent-emerald);">22+</div>
+                                <div class="stat-label">Merged GitHub PRs</div>
+                            </div>
+                        </div>
+
+                        <!-- Center Integration Contract Spine -->
+                        <div class="arch-center-bar reveal d3">
+                            <strong>SHARED RUNTIME CONTRACTS:</strong> &nbsp;
+                            <code>WaterBody.Instance</code> (height + 3D bounds) &nbsp;·&nbsp;
+                            <code>IWaterSubmergible</code> &nbsp;·&nbsp;
+                            <code>GameManager.State</code> &nbsp;·&nbsp;
+                            <code>C# Events</code>
+                        </div>
+
+                        <!-- 4 Related Technical Groups -->
+                        <div class="arch-diagram reveal d4">
+                            <div class="card left-cyan" style="padding:20px 24px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <h3>Group A · Core, Player &amp; UI</h3>
+                                    <span class="badge">10 Scripts · 1,911 LOC</span>
+                                </div>
+                                <p style="font-size:17px;"><code>GameManager</code> · <code>PlayerMovement</code> (implements <code>IWaterSubmergible</code>) · <code>ThirdPersonCamera</code> · <code>PlayerHUD</code> · <code>MainMenuController</code> + 4 Editor builders.</p>
+                            </div>
+
+                            <div class="card left-orange" style="padding:20px 24px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <h3>Group B · Environment &amp; Platforms</h3>
+                                    <span class="badge orange">4 Scripts · 2,572 LOC</span>
+                                </div>
+                                <p style="font-size:17px;"><code>FloatingPlatform</code> (tracks <code>CurrentWaterY</code>) · <code>CrumblingPlatform</code> · <code>BuildingBuilder</code> · <code>EnvironmentStage12Upgrader</code> (slab carving + lighting).</p>
+                            </div>
+
+                            <div class="card left-cyan" style="padding:20px 24px;border-left-color:var(--accent-aqua);">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <h3>Group C · Water System &amp; VFX</h3>
+                                    <span class="badge">5 Scripts · 1,690 LOC</span>
+                                </div>
+                                <p style="font-size:17px;"><code>WaterBody</code> (Singleton) · <code>IWaterSubmergible</code> · <code>UnderwaterVisualController</code> · <code>WaterVFXController</code> · <code>WaterVisualsTests</code> (4/4 pass).</p>
+                            </div>
+
+                            <div class="card left-gold" style="padding:20px 24px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <h3>Group D · Enemy AI &amp; Rescue ★</h3>
+                                    <span class="badge gold">10 Scripts · 2,473 LOC</span>
+                                </div>
+                                <p style="font-size:17px;"><code>SharkAI</code> + 7 focused <code>Enemy/Modules/</code> (queries <code>GetWaterBounds()</code>) · <code>SharkTailWave</code> · <code>WinTrigger</code> (observed by <code>GameManager</code>).</p>
+                            </div>
+                        </div>
+
+                        <div style="text-align:center;font-size:18px;color:#bae6fd;background:rgba(14,116,144,0.16);border:1px solid var(--border-subtle);border-radius:12px;padding:12px 24px;" class="reveal d5">
+                            <strong>Why This Scales for Teams:</strong> Interfaces + runtime auto-attachment let all 4 members ship parallel PRs without editing each other's code or causing <code>Main.unity</code> conflicts.
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Escape the Flooded Building · Assets/Project/Scripts/</span>
+                        <span>Rubric: Technical Implementation (30%) · Slide 7 / 14</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 SLIDE 8 — TECH GROUP A: CORE, PLAYER & CAMERA
+                 ============================================================= -->
+            <section class="slide" data-group="4">
+                <div class="slide-inner">
+                    <div class="slide-header reveal d1">
+                        <div>
+                            <div class="eyebrow cyan">04A · Technical Deep Dive — Group A</div>
+                            <h2>Core Loop, Player &amp; Orbit Camera</h2>
+                        </div>
+                        <div class="header-right">
+                            <span class="group-pill">Owner: Kheng Sokthearith</span>
+                        </div>
+                    </div>
+
+                    <div class="slide-body">
+                        <div class="grid-2" style="gap:24px;">
+                            <div class="card top-cyan reveal d2">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <h3><code>GameManager.cs</code> (209 LOC)</h3>
+                                    <span class="badge">State Machine</span>
+                                </div>
+                                <ul class="clean">
+                                    <li>Clean 4-state FSM: <code>Playing</code>, <code>Paused</code>, <code>GameOver</code>, and <code>Victory</code>.</li>
+                                    <li>Centralizes <code>ElapsedTime</code> run timer, <code>Time.timeScale</code> resets, and mouse cursor unlocking.</li>
+                                    <li>Fixed scene-exit bug where returning to <code>GameMenu</code> previously left the cursor locked.</li>
+                                </ul>
+                            </div>
+
+                            <div class="card top-aqua reveal d3">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <h3><code>PlayerMovement.cs</code> (503 LOC)</h3>
+                                    <span class="badge">IWaterSubmergible</span>
+                                </div>
+                                <ul class="clean">
+                                    <li>Unified single <code>CharacterController.Move()</code> call per frame eliminates collision jitter &amp; vibration.</li>
+                                    <li>Seamless ground ↔ 3D swim transition driven by <code>swimTriggerDepth = 0.3m</code> &amp; camera pitch.</li>
+                                    <li>Event-driven vitals (<code>OnHealthChanged</code>, <code>OnBreathChanged</code>, <code>OnPlayerDied</code>) decouple HUD &amp; audio.</li>
+                                </ul>
+                            </div>
+
+                            <div class="card top-emerald reveal d4">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <h3><code>ThirdPersonCamera.cs</code> (160 LOC)</h3>
+                                    <span class="badge emerald">Orbit + Collision</span>
+                                </div>
+                                <ul class="clean emerald">
+                                    <li>Supports mouse look &amp; gamepad right stick (<code>−25°</code> to <code>+70°</code> pitch around <code>2.6m</code> pivot).</li>
+                                    <li>Anti-clipping <code>RaycastHit</code> pulls in when walls/furniture block view; smoothly recovers at <code>6 u/s</code>.</li>
+                                    <li>Smart filter ignores triggers &amp; invisible barriers (disabled renderers) and gates cursor lock on <code>IsPlaying()</code>.</li>
+                                </ul>
+                            </div>
+
+                            <div class="card top-orange reveal d5">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <h3>UI &amp; Animation Editor Tools</h3>
+                                    <span class="badge orange">Reproducible</span>
+                                </div>
+                                <ul class="clean orange">
+                                    <li><code>MainMenuController.cs</code> (126 LOC) &amp; <code>PlayerHUD.cs</code> (232 LOC) handle runtime menu &amp; bars.</li>
+                                    <li><code>MenuUIBuilder.cs</code> (268 LOC) &amp; <code>PlayerHUDBuilder.cs</code> auto-generate crisp Canvas hierarchies.</li>
+                                    <li><code>MixamoClipExtractor.cs</code> &amp; <code>PlayerAnimatorBuilder.cs</code> automate humanoid clip wiring.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Scripts/GameCore/ · Scripts/Player/ · Scripts/UI/</span>
+                        <span>Group 04A · Core, Player &amp; UI · Slide 8 / 14</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 SLIDE 9 — TECH GROUP B: DYNAMIC PLATFORMS & LEVEL UPGRADER
+                 ============================================================= -->
+            <section class="slide mood-warm" data-group="4">
+                <div class="slide-inner">
+                    <div class="slide-header reveal d1">
+                        <div>
+                            <div class="eyebrow">04B · Technical Deep Dive — Group B</div>
+                            <h2>Dynamic Platforms &amp; Level Upgrader</h2>
+                        </div>
+                        <div class="header-right">
+                            <span class="group-pill orange">Owner: Yeat David</span>
+                        </div>
+                    </div>
+
+                    <div class="slide-body">
+                        <div class="grid-2" style="align-items:stretch;gap:26px;">
+                            <!-- Left: Buoyancy & Crumbling Platform Mechanics -->
+                            <div style="display:flex;flex-direction:column;gap:22px;">
+                                <div class="card top-cyan reveal d2">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                                        <h3><code>FloatingPlatform.cs</code> — Zone 2 Buoyancy</h3>
+                                        <span class="badge">135 LOC</span>
+                                    </div>
+                                    <ul class="clean">
+                                        <li>Rests at <code>minY (8.4m)</code> until water arrives, then tracks <code>WaterBody.CurrentWaterY</code> up to ceiling <code>maxY (14.8m)</code>.</li>
+                                        <li>Gentle sinusoidal bobbing (<code>0.08m</code> amp, <code>1.8 Hz</code>) with randomized phase offset per prop.</li>
+                                        <li>Tracks riding <code>CharacterController</code> so rising furniture lifts the player smoothly without clipping.</li>
+                                    </ul>
+                                </div>
+
+                                <div class="card top-orange reveal d3" style="flex:1;">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                                        <h3><code>CrumblingPlatform.cs</code> — Zone 3 Rafters</h3>
+                                        <span class="badge orange">167 LOC</span>
+                                    </div>
+                                    <div class="state-chain" style="margin:6px 0;">
+                                        <div class="state-chip">IDLE</div>
+                                        <div style="color:var(--text-muted);font-weight:800;">→</div>
+                                        <div class="state-chip shake">SHAKING<br><span style="font-size:11px;">1.2s</span></div>
+                                        <div style="color:var(--text-muted);font-weight:800;">→</div>
+                                        <div class="state-chip gone">COLLAPSED</div>
+                                        <div style="color:var(--text-muted);font-weight:800;">→</div>
+                                        <div class="state-chip respawn">RESPAWN<br><span style="font-size:11px;">3.5s</span></div>
+                                    </div>
+                                    <ul class="clean orange">
+                                        <li>Shakes horizontally (<code>0.08m</code>) with orange warning tint via <code>MaterialPropertyBlock</code> (zero material cloning).</li>
+                                        <li>Disables collider &amp; renderer briefly, then respawns cleanly so players are <strong>never soft-locked</strong>.</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <!-- Right: Automated Editor Tooling -->
+                            <div class="card top-emerald reveal d4" style="justify-content:space-between;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <h3><code>EnvironmentStage12Upgrader.cs</code></h3>
+                                    <span class="badge emerald">1,321 LOC Editor Tool</span>
+                                </div>
+                                <p style="font-size:18px;color:#e0f2fe;">
+                                    Idempotent, non-destructive Unity Editor tool triggered from <code>Tools &gt; Escape The Flood</code> (paired with <code>BuildingBuilder.cs</code>, 949 LOC) on <code>TestingBuilding.unity</code>.
+                                </p>
+                                <ul class="clean emerald">
+                                    <li><strong>Floor 1 (Zone 1):</strong> Preserves manual Half-Turn stair + calibrated warm-up jump.</li>
+                                    <li><strong>Floor 2 (Zone 2):</strong> Splits Kitchen &amp; Living with a center divider (High Pass + Flooded Swim Pass), 6-step climb &amp; <code>FloatingPlatform</code>.</li>
+                                    <li><strong>Floor 3 (Zone 3):</strong> Splits Bedroom &amp; Office, adds narrow cross-beam &amp; <strong>2 crumbling rafters</strong> to the rooftop opening.</li>
+                                    <li><strong>Mesh Carving &amp; Polish:</strong> Programmatically carves 4 slab/ceiling openings, seals back-wall seams, fixes front camera barrier &amp; applies Stage 2 URP materials + Storm lighting.</li>
+                                </ul>
+                                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+                                    <div style="background:var(--surface-deep);border:1px solid var(--border-subtle);border-radius:10px;padding:12px;text-align:center;">
+                                        <div style="font-family:var(--font-display);font-size:28px;color:var(--accent-emerald);">4</div>
+                                        <div style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted);">CARVED SLABS</div>
+                                    </div>
+                                    <div style="background:var(--surface-deep);border:1px solid var(--border-subtle);border-radius:10px;padding:12px;text-align:center;">
+                                        <div style="font-family:var(--font-display);font-size:28px;color:var(--accent-orange);">7</div>
+                                        <div style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted);">URP MATERIALS</div>
+                                    </div>
+                                    <div style="background:var(--surface-deep);border:1px solid var(--border-subtle);border-radius:10px;padding:12px;text-align:center;">
+                                        <div style="font-family:var(--font-display);font-size:28px;color:var(--accent-cyan);">1-Click</div>
+                                        <div style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted);">IDEMPOTENT</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Scripts/Environment/ · branch: origin/building (ready for Main integration)</span>
+                        <span>Group 04B · Environment &amp; Platforms · Slide 9 / 14</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 SLIDE 10 — TECH GROUP C: WATER SIMULATION & URP UNDERWATER VFX
+                 ============================================================= -->
+            <section class="slide" data-group="4">
+                <div class="slide-inner">
+                    <div class="slide-header reveal d1">
+                        <div>
+                            <div class="eyebrow cyan">04C · Technical Deep Dive — Group C</div>
+                            <h2>Rising Flood, URP Fog &amp; Water VFX</h2>
+                        </div>
+                        <div class="header-right">
+                            <span class="group-pill">Owner: Thang Saoly</span>
+                        </div>
+                    </div>
+
+                    <div class="slide-body" style="gap:20px;">
+                        <!-- Formula Strip -->
+                        <div class="formula-strip reveal d2">
+                            <span><strong>Surface:</strong> CurrentWaterY = floorY + h + sin(t·ω)·A</span>
+                            <span style="color:var(--accent-aqua);">|</span>
+                            <span><strong>Rise:</strong> Δh = riseSpeed × zoneMult (1.0× | 1.5× | 2.2×) × Δt</span>
+                        </div>
+
+                        <!-- 3 Visual Submersion States -->
+                        <div class="grid-3 reveal d3">
+                            <div class="card top-cyan">
+                                <div class="visual-swatch swatch-dry">
+                                    <span>Above Surface</span>
+                                    <span style="font-size:12px;opacity:0.8;">URP Weight = 0.0</span>
+                                </div>
+                                <h3>Dry Gameplay</h3>
+                                <p style="font-size:17px;">Camera above <code>CurrentWaterY</code>. Original scene <code>RenderSettings.fog</code> captured &amp; cleanly preserved.</p>
+                            </div>
+
+                            <div class="card top-aqua">
+                                <div class="visual-swatch swatch-sub">
+                                    <span>Camera Submerged</span>
+                                    <span style="font-size:12px;opacity:0.9;">URP Weight → 1.0</span>
+                                </div>
+                                <h3>Underwater Immersion</h3>
+                                <p style="font-size:17px;">Aqua <code>ColorAdjustments</code> + subtle <code>ChromaticAberration</code> + exponential blue depth fog. Runs <code>LateUpdate +100</code> (zero flicker).</p>
+                            </div>
+
+                            <div class="card top-crimson">
+                                <div class="visual-swatch swatch-low">
+                                    <span>Low Breath (&lt; 25%)</span>
+                                    <span style="font-size:12px;opacity:0.95;">Pulsing Red Vignette</span>
+                                </div>
+                                <h3>Urgent Drowning Cue</h3>
+                                <p style="font-size:17px;">Accelerating crimson URP <code>Vignette</code> pulse activates below <code>25%</code> O₂—even if camera looks down from above water.</p>
+                            </div>
+                        </div>
+
+                        <!-- Bottom 2 Engineering Cards -->
+                        <div class="grid-2 reveal d4">
+                            <div class="card left-emerald">
+                                <h3><code>WaterVFXController.cs</code> (524 LOC)</h3>
+                                <ul class="clean emerald">
+                                    <li><strong>Splash Bursts:</strong> <strong>28 droplets</strong> on plunge entry · <strong>16 droplets</strong> on exit + swim spray.</li>
+                                    <li><strong>Procedural Bubbles:</strong> Hollow-ring texture ramps from <strong>8/s → 22/s</strong> when low on breath.</li>
+                                    <li><strong>Surface Pop:</strong> Clamps particle lifetime to <code>0</code> at <code>CurrentWaterY − 0.03m</code> so bubbles never float in dry air.</li>
+                                </ul>
+                            </div>
+
+                            <div class="card left-cyan">
+                                <h3>Decoupled API, Tests &amp; Audio Hooks</h3>
+                                <ul class="clean">
+                                    <li><strong>3D Perimeter Fix:</strong> <code>GetWaterBounds()</code> enforces X/Z footprint—zero mid-air swimming outside walls.</li>
+                                    <li><strong>Ready Audio Events:</strong> <code>OnCameraSubmergedChanged</code>, <code>OnLowBreathWarningChanged</code>, <code>OnPlayerSplash</code>.</li>
+                                    <li><strong>Verified:</strong> Auto-attached at runtime (0 <code>Main.unity</code> conflicts) · <strong>4 / 4 EditMode tests passed</strong> (<code>WaterVisualsTests.cs</code>).</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Scripts/Water/ · PR #20 &amp; #21 merged · CartoonWater.mat</span>
+                        <span>Group 04C · Water &amp; VFX · Slide 10 / 14</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 SLIDE 11 — TECH GROUP D (BONUS): AUTONOMOUS SHARK AI & RESCUE
+                 ============================================================= -->
+            <section class="slide mood-bonus" data-group="4">
+                <div class="slide-inner">
+                    <div class="slide-header reveal d1">
+                        <div>
+                            <div class="eyebrow gold">04D · ★ Extra Credit Bonus Feature — AI &amp; NPC Behavior</div>
+                            <h2>Modular Shark AI &amp; Rooftop Rescue</h2>
+                        </div>
+                        <div class="header-right">
+                            <span class="group-pill gold">★ Bonus · Owner: Tiek Chhunhour</span>
+                        </div>
+                    </div>
+
+                    <div class="slide-body">
+                        <div style="display:grid;grid-template-columns:1.06fr 0.94fr;gap:28px;align-items:stretch;">
+                            <!-- Left: 3-State FSM + 3-Layer Anti-Clipping -->
+                            <div style="display:flex;flex-direction:column;gap:20px;">
+                                <div class="card top-gold reveal d2">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                                        <h3>3-State Predator FSM (<code>SharkAI.cs</code>)</h3>
+                                        <span class="badge gold">739 LOC Orchestrator</span>
+                                    </div>
+                                    <div class="state-chain">
+                                        <div class="state-chip">PATROL<br><span style="font-size:11px;color:var(--text-muted);">3.0 m/s Wander</span></div>
+                                        <div style="color:var(--accent-gold);font-weight:800;">→</div>
+                                        <div class="state-chip shake">CHASE<br><span style="font-size:11px;">Shallow + Deep</span></div>
+                                        <div style="color:var(--accent-crimson);font-weight:800;">→</div>
+                                        <div class="state-chip gone">ATTACK<br><span style="font-size:11px;">Bite &amp; Pass-Through</span></div>
+                                    </div>
+                                    <p style="font-size:17px;">Natural fish locomotion: slows into sharp turns (<code>minSpeed 1.0 m/s</code>), tilts nose pitch when ascending/diving (<code>±18°</code>), and explores <code>15%–85%</code> normalized water depth.</p>
+                                </div>
+
+                                <div class="card top-crimson reveal d3" style="flex:1;justify-content:space-between;">
+                                    <h3>3-Layer Anti-Clipping &amp; Obstacle Avoidance</h3>
+                                    <div class="layer-card">
+                                        <div class="layer-tag">LAYER 1</div>
+                                        <p style="font-size:17px;"><strong>Safe Volume Margins:</strong> Shrinks patrol bounds inside water cube (<code>XZ = 3.0m</code>, <code>floor = 1.8m</code>, <code>surface = 1.8m</code>).</p>
+                                    </div>
+                                    <div class="layer-card">
+                                        <div class="layer-tag">LAYER 2</div>
+                                        <p style="font-size:17px;"><strong>Hard Slab Clamping:</strong> Enforces strict per-frame Y clamping between building floor slab and rising water ceiling.</p>
+                                    </div>
+                                    <div class="layer-card">
+                                        <div class="layer-tag">LAYER 3</div>
+                                        <p style="font-size:17px;"><strong>Look-Ahead Casting:</strong> Forward <code>SphereCast</code> (<code>5.0m</code>, <code>r=0.8m</code>) + Up/Down <code>Raycasts</code> (<code>2.0m</code>) with <code>0.5×</code> slowdown &amp; <code>1.8×</code> turn boost.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right: 7 Clean Modules + WinTrigger -->
+                            <div style="display:flex;flex-direction:column;gap:20px;">
+                                <div class="card top-gold reveal d4" style="flex:1;">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                                        <h3>7 Clean AI Sub-Modules</h3>
+                                        <span class="badge gold">Enemy/Modules/</span>
+                                    </div>
+                                    <div class="module-grid">
+                                        <div class="module-tile"><div class="m-name">SharkPlayerSensor</div><div class="m-desc">Shallow &amp; deep detection (100 LOC)</div></div>
+                                        <div class="module-tile"><div class="m-name">SharkWaterNavigator</div><div class="m-desc">Bounds &amp; depth targets (276 LOC)</div></div>
+                                        <div class="module-tile"><div class="m-name">SharkObstacleAvoidance</div><div class="m-desc">3-layer cast steering (170 LOC)</div></div>
+                                        <div class="module-tile"><div class="m-name">SharkLocomotion</div><div class="m-desc">Turn radius &amp; pitch (258 LOC)</div></div>
+                                        <div class="module-tile"><div class="m-name">SharkTailAnimator</div><div class="m-desc">Shader/tail coupling (92 LOC)</div></div>
+                                        <div class="module-tile"><div class="m-name">SharkRigSetup</div><div class="m-desc">Collider &amp; bone setup (205 LOC)</div></div>
+                                    </div>
+                                    <div style="background:var(--surface-deep);border:1px solid rgba(251,191,36,0.22);border-radius:10px;padding:10px 14px;font-size:15px;color:#cbd5e1;">
+                                        + <code>SharkDiagnostics.cs</code> (134 LOC gizmo rays) &amp; <code>SharkTailWave.cs</code> (312 LOC procedural wave).
+                                    </div>
+                                </div>
+
+                                <div class="card left-emerald reveal d5" style="padding:18px 24px;">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                                        <h3><code>WinTrigger.cs</code> — Rooftop Extraction</h3>
+                                        <span class="badge emerald">187 LOC</span>
+                                    </div>
+                                    <p style="font-size:17px;">Attached to <code>Finish Pad.prefab</code>. Auto-enforces <code>isTrigger</code>, single-fires on Player tag, pauses rising flood, unlocks cursor, shows Victory Panel &amp; plays optional victory clip.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Scripts/Enemy/ · Scripts/Rescue/ · PR #16 &amp; #18 merged</span>
+                        <span>Group 04D · ★ Bonus Feature · Slide 11 / 14</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 SLIDE 12 — DEVELOPMENT PROCESS, BUGS SOLVED & CODEBASE CHART
+                 ============================================================= -->
+            <section class="slide" data-group="5">
+                <div class="slide-inner">
+                    <div class="slide-header reveal d1">
+                        <div>
+                            <div class="eyebrow emerald">05 · Development Process &amp; Quality</div>
+                            <h2>Process, Bugs Solved &amp; Code Metrics</h2>
+                        </div>
+                        <div class="header-right">
+                            <span class="group-pill emerald">Group 05 · Process (10%)</span>
+                        </div>
+                    </div>
+
+                    <div class="slide-body" style="gap:20px;">
+                        <!-- 7-Step CADT Course Process -->
+                        <div class="process-track reveal d2">
+                            <div class="process-step"><div class="p-num">STEP 1 ✓</div><div class="p-title">Ideation</div></div>
+                            <div class="process-step"><div class="p-num">STEP 2 ✓</div><div class="p-title">GDD</div></div>
+                            <div class="process-step"><div class="p-num">STEP 3 ✓</div><div class="p-title">Prototype</div></div>
+                            <div class="process-step"><div class="p-num">STEP 4 ✓</div><div class="p-title">Iteration</div></div>
+                            <div class="process-step"><div class="p-num">STEP 5 ✓</div><div class="p-title">Alpha Build</div></div>
+                            <div class="process-step"><div class="p-num">STEP 6 ✓</div><div class="p-title">Final Build</div></div>
+                            <div class="process-step current"><div class="p-num">STEP 7 ★</div><div class="p-title">Presentation</div></div>
+                        </div>
+
+                        <div style="display:grid;grid-template-columns:1.22fr 0.78fr;gap:24px;align-items:stretch;">
+                            <!-- Left: 4 Hard Engineering Bugs Solved -->
+                            <div class="card top-orange reveal d3" style="gap:14px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <h3>4 High-Impact Engineering Bugs Solved</h3>
+                                    <span class="badge emerald">4/4 EditMode Tests Pass</span>
+                                </div>
+                                <table class="deck-table">
+                                    <thead>
+                                        <tr>
+                                            <th style="width:27%;">Bug Encountered</th>
+                                            <th style="width:45%;">Root Cause &amp; Fix</th>
+                                            <th style="width:28%;">Outcome</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><strong>Mid-Air Swimming</strong></td>
+                                            <td>Height-only check triggered water outside open walls → added X/Z check via <code>GetWaterBounds()</code>.</td>
+                                            <td>Swimming stays inside building walls.</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Hidden Tint &amp; Stuck Fog</strong></td>
+                                            <td>URP camera post-processing off &amp; global fog persisted → auto-enabled + restored in <code>OnDisable()</code>.</td>
+                                            <td>Clean underwater FX &amp; restarts.</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Air Bubbles &amp; Run Pose</strong></td>
+                                            <td>Bubble lifetime exceeded depth &amp; swim exited to run → surface clamp + direct swim→jump transition.</td>
+                                            <td>Natural bubbles &amp; jump exits.</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Locked Menu &amp; Shark Clip</strong></td>
+                                            <td>Cursor locked during scene load &amp; shark clipped furniture → <code>GameManager.State</code> gate + 3-layer avoidance.</td>
+                                            <td>Reliable full loop &amp; fair AI chase.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Right: Chart.js Codebase Distribution -->
+                            <div class="card top-cyan reveal d4" style="gap:14px;justify-content:space-between;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <h3>C# Codebase by Group (LOC)</h3>
+                                    <span class="badge">8,646 Total</span>
+                                </div>
+                                <div class="chart-frame-sm" id="codebaseChartContainer">
+                                    <canvas id="codebaseChart"></canvas>
+                                </div>
+                                <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:14px;color:var(--text-muted);padding-top:6px;border-top:1px solid rgba(148,163,184,0.16);">
+                                    <span>0 Compile Errors</span>
+                                    <span style="color:var(--accent-emerald);">29 Scripts · 4 Branches</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>GitHub Workflow: feature branches → code review → PR merges to main</span>
+                        <span>Rubric: Development Process (10%) · Slide 12 / 14</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 SLIDE 13 — CONCLUSION & FUTURE IMPROVEMENTS
+                 ============================================================= -->
+            <section class="slide mood-warm" data-group="5">
+                <div class="slide-inner">
+                    <div class="slide-header reveal d1">
+                        <div>
+                            <div class="eyebrow">05 · Conclusion &amp; Roadmap</div>
+                            <h2>Achievements &amp; Future Improvements</h2>
+                        </div>
+                        <div class="header-right">
+                            <span class="group-pill orange">Group 05 · Process &amp; Future</span>
+                        </div>
+                    </div>
+
+                    <div class="slide-body">
+                        <div class="grid-2" style="align-items:stretch;gap:28px;">
+                            <div class="card top-emerald reveal d2" style="gap:16px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <h3>What We Delivered</h3>
+                                    <span class="badge emerald">Shipped Core</span>
+                                </div>
+                                <ul class="clean emerald" style="gap:14px;">
+                                    <li><strong>Complete Vertical Survival Loop:</strong> Playable 3-zone escape from basement to rooftop rescue in Unity 6 URP across <code>GameMenu.unity</code> and <code>Main.unity</code>.</li>
+                                    <li><strong>Cohesive Team Architecture:</strong> 4 cleanly decoupled subsystems totaling 29 C# scripts (8,646 LOC), custom shaders, and automated Editor setup tools.</li>
+                                    <li><strong>Rich Game Feel &amp; VFX:</strong> Mixamo humanoid animations, buoyant &amp; crumbling platforms, 3-zone rising flood, URP underwater tint/fog, crimson breath vignette, and surface-clamped particles.</li>
+                                    <li><strong>Bonus Predator AI:</strong> Autonomous 3-state <code>SharkAI</code> with 7 clean modules and 3-layer anti-clipping navigation.</li>
+                                </ul>
+                            </div>
+
+                            <div class="card top-orange reveal d3" style="gap:14px;">
+                                <div style="display:flex;justify-content:space-between;align-items:center;">
+                                    <h3>Future Improvements (With More Time)</h3>
+                                    <span class="badge orange">Honest Roadmap</span>
+                                </div>
+                                <div style="display:flex;flex-direction:column;gap:12px;">
+                                    <div style="background:var(--surface-deep);border-left:4px solid var(--accent-orange);border-radius:10px;padding:14px 18px;">
+                                        <h3 style="font-size:19px;margin-bottom:4px;">01 · Full <code>AudioManager.cs</code> Integration</h3>
+                                        <p style="font-size:16px;">Hook storm rain/thunder, underwater muffle filter, heartbeat loop, shark threat drone &amp; 3D helicopter rotor directly to existing Water VFX events.</p>
+                                    </div>
+                                    <div style="background:var(--surface-deep);border-left:4px solid var(--accent-cyan);border-radius:10px;padding:14px 18px;">
+                                        <h3 style="font-size:19px;margin-bottom:4px;">02 · Merge &amp; Expand Split-Room Hazards</h3>
+                                        <p style="font-size:16px;">Unify <code>origin/building</code> into <code>main</code>, add swinging attic chandeliers, drifting currents &amp; varied obstacle layouts for replayability.</p>
+                                    </div>
+                                    <div style="background:var(--surface-deep);border-left:4px solid var(--accent-gold);border-radius:10px;padding:14px 18px;">
+                                        <h3 style="font-size:19px;margin-bottom:4px;">03 · Difficulty Presets &amp; Escape Leaderboard</h3>
+                                        <p style="font-size:16px;">Casual / Survival / Nightmare flood speed modes with persistent best-escape times and speedrun splits.</p>
+                                    </div>
+                                    <div style="background:var(--surface-deep);border-left:4px solid var(--accent-emerald);border-radius:10px;padding:14px 18px;">
+                                        <h3 style="font-size:19px;margin-bottom:4px;">04 · Graphics Optimization Bonus Track</h3>
+                                        <p style="font-size:16px;">Add LOD groups for interior furniture, camera occlusion culling, and baked reflection probes for higher surface fidelity.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Per CADT Final Project Guidelines (Slide 9 #05 &amp; FAQ Q4)</span>
+                        <span>Group 05 · Conclusion &amp; Future · Slide 13 / 14</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 SLIDE 14 — DEMO PLAYTHROUGH & Q&A
+                 ============================================================= -->
+            <section class="slide mood-hero" data-group="6">
+                <div class="slide-inner">
+                    <div class="slide-header reveal d1">
+                        <div>
+                            <div class="eyebrow cyan">06 · Demo Playthrough &amp; Deliverables</div>
+                            <h2>5-Beat Gameplay Showcase &amp; Q&amp;A</h2>
+                        </div>
+                        <div class="header-right">
+                            <span class="group-pill emerald">Group 06 · Live Demo</span>
+                        </div>
+                    </div>
+
+                    <div class="slide-body">
+                        <div style="display:grid;grid-template-columns:1.05fr 0.95fr;gap:30px;align-items:stretch;">
+                            <!-- Left: 5-Beat Live/Video Demo Walkthrough -->
+                            <div style="display:flex;flex-direction:column;gap:14px;" class="reveal d2">
+                                <div class="demo-step">
+                                    <div class="demo-idx">1</div>
+                                    <div>
+                                        <h3 style="font-size:21px;">Main Menu Launch</h3>
+                                        <p style="font-size:17px;">Start from <code>GameMenu.unity</code> and transition cleanly into the flooded basement (<code>Main.unity</code>).</p>
+                                    </div>
+                                </div>
+                                <div class="demo-step">
+                                    <div class="demo-idx">2</div>
+                                    <div>
+                                        <h3 style="font-size:21px;">Zone 1 Climbing &amp; Animations</h3>
+                                        <p style="font-size:17px;">Showcase Mixamo walk/run/jump transitions across basement furniture &amp; Half-Turn stairs.</p>
+                                    </div>
+                                </div>
+                                <div class="demo-step">
+                                    <div class="demo-idx">3</div>
+                                    <div>
+                                        <h3 style="font-size:21px;">Zone 2 Plunge, Bubbles &amp; Shark Chase</h3>
+                                        <p style="font-size:17px;">Entry splash burst, URP blue fog, rising bubbles &amp; autonomous 3-layer <code>SharkAI</code> pursuit.</p>
+                                    </div>
+                                </div>
+                                <div class="demo-step">
+                                    <div class="demo-idx">4</div>
+                                    <div>
+                                        <h3 style="font-size:21px;">Zone 3 Panic Sprint (2.2× Flood)</h3>
+                                        <p style="font-size:17px;">Show pulsing crimson <code>&lt;25%</code> breath vignette &amp; fast-rising flood racing toward the roof.</p>
+                                    </div>
+                                </div>
+                                <div class="demo-step" style="border-color:rgba(52,211,153,0.5);">
+                                    <div class="demo-idx" style="border-color:var(--accent-emerald);color:#a7f3d0;">5</div>
+                                    <div>
+                                        <h3 style="font-size:21px;color:var(--accent-emerald);">Rooftop Rescue Victory</h3>
+                                        <p style="font-size:17px;">Contact <code>Finish Pad</code> (<code>WinTrigger</code>) → freeze flood, Victory screen &amp; clear time!</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right: Deliverables Checklist + Closing Block -->
+                            <div style="display:flex;flex-direction:column;gap:20px;justify-content:space-between;">
+                                <div class="card top-cyan reveal d3" style="gap:12px;">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                                        <h3>Submission Deliverables</h3>
+                                        <span class="badge">Due Dec 23, 2026</span>
+                                    </div>
+                                    <div class="deliverable-row">
+                                        <strong>GitHub Repo</strong>
+                                        <span>github.com/Ryuo-chhi/Escape_The_Flood</span>
+                                    </div>
+                                    <div class="deliverable-row">
+                                        <strong>Video Demo</strong>
+                                        <span>youtu.be/4WPPljLfnKM</span>
+                                    </div>
+                                    <div class="deliverable-row">
+                                        <strong>Playable Build</strong>
+                                        <span>Build.zip (Windows &amp; macOS)</span>
+                                    </div>
+                                    <div class="deliverable-row">
+                                        <strong>Documentation</strong>
+                                        <span>README · GDD · Proposal · Roadmap</span>
+                                    </div>
+                                </div>
+
+                                <div class="closing-hero reveal d4">
+                                    <div style="font-family:var(--font-mono);font-size:15px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent-orange);font-weight:700;">5-Minute Q&amp;A Open</div>
+                                    <div style="font-family:var(--font-display);font-size:66px;font-weight:800;line-height:1;letter-spacing:-0.02em;" class="hero-gradient">THANK YOU!</div>
+                                    <p style="font-size:22px;color:#e0f2fe;font-weight:600;">Questions &amp; Feedback Welcome</p>
+                                    <p style="font-family:var(--font-mono);font-size:14px;color:var(--text-muted);margin-top:6px;">
+                                        Group 3: Kheng Sokthearith · Yeat David · Thang Saoly · Tiek Chhunhour
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="slide-footer">
+                        <span>Keys: ← / → / Space navigate · F fullscreen · E edit · Ctrl+S save · Ctrl+P PDF</span>
+                        <span>CADT — IDT · Dec 24–25, 2026 · Slide 14 / 14</span>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- =====================================================================
+         EXTERNAL FLOATING PRESENTATION CONTROLS (OUTSIDE .deck-stage)
+         Includes chapter group jump pills + 7:00 speaker countdown timer.
+         ===================================================================== -->
+    <nav class="deck-controls" aria-label="Presentation Navigation">
+        <button class="ctrl-btn" id="prevBtn" title="Previous Slide (←)" aria-label="Previous Slide">←</button>
+        <span class="slide-counter"><span id="currentNum">1</span> / <span id="totalNum">14</span></span>
+        <button class="ctrl-btn" id="nextBtn" title="Next Slide (→ / Space)" aria-label="Next Slide">→</button>
+
+        <div class="ctrl-sep hide-sm"></div>
+
+        <button class="ctrl-btn chapter-btn" data-jump="1" data-ch="1">01 Intro</button>
+        <button class="ctrl-btn chapter-btn" data-jump="3" data-ch="2">02 Gameplay</button>
+        <button class="ctrl-btn chapter-btn" data-jump="5" data-ch="3">03 Art &amp; UI</button>
+        <button class="ctrl-btn chapter-btn" data-jump="7" data-ch="4">04 Tech</button>
+        <button class="ctrl-btn chapter-btn" data-jump="12" data-ch="5">05 Process</button>
+        <button class="ctrl-btn chapter-btn" data-jump="14" data-ch="6">06 Demo</button>
+
+        <div class="ctrl-sep"></div>
+
+        <button class="ctrl-btn timer-btn" id="timerBtn" title="7:00 Pitch Timer — Click start/pause, Double-click reset">07:00</button>
+        <button class="ctrl-btn hide-sm" id="fsBtn" title="Fullscreen (F)">FS</button>
+        <button class="ctrl-btn hide-sm" id="pdfBtn" title="Print / Save as PDF (Ctrl+P)">PDF</button>
+    </nav>
+
+    <script>
+        /* =====================================================================
+           1. FIXED 1920×1080 STAGE CONTROLLER
+              Uniformly scales .deck-stage to fit any viewport (letter/pillarbox).
+           ===================================================================== */
+        class SlidePresentation {
+            constructor() {
+                this.stage = document.getElementById('deckStage');
+                this.slides = Array.from(document.querySelectorAll('.slide'));
+                this.total = this.slides.length;
+                this.current = 0;
+                this.progressBar = document.getElementById('progressBar');
+                this.currentNum = document.getElementById('currentNum');
+                this.totalNum = document.getElementById('totalNum');
+                this.chapterBtns = Array.from(document.querySelectorAll('.chapter-btn'));
+                this.wheelLocked = false;
+                this.touchStartX = 0;
+
+                this.totalNum.textContent = String(this.total);
+                this.setupStageScale();
+                this.bindControls();
+                this.bindNavigation();
+
+                // Read initial #slide=N hash and show instantly (no ghost transition from Slide 1)
+                const initial = this.parseHash();
+                this.stage.classList.add('no-anim');
+                this.showSlide(initial, false);
+                void this.stage.offsetHeight;
+                requestAnimationFrame(() => this.stage.classList.remove('no-anim'));
+                window.addEventListener('hashchange', () => {
+                    const target = this.parseHash();
+                    if (target !== this.current) this.showSlide(target, false);
+                });
+            }
+
+            parseHash() {
+                const m = window.location.hash.match(/slide=(\d+)/i);
+                if (!m) return 0;
+                return Math.max(0, Math.min(this.total - 1, parseInt(m[1], 10) - 1));
+            }
+
+            setupStageScale() {
+                const scale = () => {
+                    const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+                    const x = (window.innerWidth - 1920 * factor) / 2;
+                    const y = (window.innerHeight - 1080 * factor) / 2;
+                    this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
+                };
+                scale();
+                window.addEventListener('resize', scale);
+            }
+
+            showSlide(index, updateHash = true) {
+                this.current = Math.max(0, Math.min(this.total - 1, index));
+                this.slides.forEach((slide, i) => {
+                    const isCurrent = i === this.current;
+                    slide.classList.toggle('active', isCurrent);
+                    slide.classList.toggle('visible', isCurrent);
+                });
+
+                const oneBased = this.current + 1;
+                this.currentNum.textContent = String(oneBased);
+                this.progressBar.style.width = `${(oneBased / this.total) * 100}%`;
+
+                // Highlight active chapter jump pill
+                const activeGroup = this.slides[this.current].getAttribute('data-group');
+                this.chapterBtns.forEach(btn => {
+                    btn.classList.toggle('active', btn.getAttribute('data-ch') === activeGroup);
+                });
+
+                if (updateHash) {
+                    history.replaceState(null, '', `#slide=${oneBased}`);
+                }
+            }
+
+            next() { this.showSlide(this.current + 1); }
+            prev() { this.showSlide(this.current - 1); }
+
+            toggleFullscreen() {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                } else {
+                    document.exitFullscreen().catch(() => {});
+                }
+            }
+
+            bindControls() {
+                document.getElementById('prevBtn').addEventListener('click', () => this.prev());
+                document.getElementById('nextBtn').addEventListener('click', () => this.next());
+                document.getElementById('fsBtn').addEventListener('click', () => this.toggleFullscreen());
+                document.getElementById('pdfBtn').addEventListener('click', () => window.print());
+
+                this.chapterBtns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const target = parseInt(btn.getAttribute('data-jump'), 10) - 1;
+                        this.showSlide(target);
+                    });
+                });
+            }
+
+            bindNavigation() {
+                // Keyboard navigation (skipped when editing text inside contenteditable)
+                document.addEventListener('keydown', (e) => {
+                    const isEditing = e.target.isContentEditable || document.body.classList.contains('edit-mode') && e.key === ' ';
+                    if (isEditing && e.key !== 'Escape') return;
+
+                    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                        e.preventDefault();
+                        this.next();
+                    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                        e.preventDefault();
+                        this.prev();
+                    } else if (e.key === 'Home') {
+                        e.preventDefault();
+                        this.showSlide(0);
+                    } else if (e.key === 'End') {
+                        e.preventDefault();
+                        this.showSlide(this.total - 1);
+                    } else if ((e.key === 'f' || e.key === 'F') && !e.target.isContentEditable) {
+                        this.toggleFullscreen();
+                    }
+                });
+
+                // Throttled mouse-wheel navigation
+                document.addEventListener('wheel', (e) => {
+                    if (this.wheelLocked || Math.abs(e.deltaY) < 28) return;
+                    if (e.target.closest('.deck-controls')) return;
+                    this.wheelLocked = true;
+                    if (e.deltaY > 0) this.next();
+                    else this.prev();
+                    setTimeout(() => { this.wheelLocked = false; }, 380);
+                }, { passive: true });
+
+                // Touch swipe navigation
+                document.addEventListener('touchstart', (e) => {
+                    this.touchStartX = e.changedTouches[0].screenX;
+                }, { passive: true });
+                document.addEventListener('touchend', (e) => {
+                    const dx = e.changedTouches[0].screenX - this.touchStartX;
+                    if (Math.abs(dx) > 55) {
+                        if (dx < 0) this.next();
+                        else this.prev();
+                    }
+                }, { passive: true });
+            }
+        }
+
+        /* =====================================================================
+           2. 7:00 SPEAKER COUNTDOWN TIMER (Graded 7-Min Pitch Format)
+              Click to start/pause · Double-click to reset to 07:00.
+           ===================================================================== */
+        (function setupPitchTimer() {
+            const btn = document.getElementById('timerBtn');
+            const INITIAL = 7 * 60;
+            let remaining = INITIAL;
+            let intervalId = null;
+
+            function render() {
+                const m = Math.floor(Math.max(0, remaining) / 60);
+                const s = Math.max(0, remaining) % 60;
+                btn.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+                btn.classList.toggle('warn', remaining <= 90 && remaining > 30);
+                btn.classList.toggle('danger', remaining <= 30);
+            }
+
+            btn.addEventListener('click', () => {
+                if (intervalId) {
+                    clearInterval(intervalId);
+                    intervalId = null;
+                } else {
+                    if (remaining <= 0) remaining = INITIAL;
+                    intervalId = setInterval(() => {
+                        remaining--;
+                        render();
+                        if (remaining <= 0) {
+                            clearInterval(intervalId);
+                            intervalId = null;
+                        }
+                    }, 1000);
+                }
+            });
+
+            btn.addEventListener('dblclick', () => {
+                if (intervalId) { clearInterval(intervalId); intervalId = null; }
+                remaining = INITIAL;
+                render();
+            });
+
+            render();
+        })();
+
+        /* =====================================================================
+           3. INLINE EDITING MODE (JS 400ms hotzone hover + E key + localStorage)
+              NOTE: Never uses CSS `~` sibling selector for hover chain.
+           ===================================================================== */
+        class InlineEditor {
+            constructor() {
+                this.isActive = false;
+                this.storageKey = 'etf_final_slides_edits_v1';
+                this.hotzone = document.getElementById('editHotzone');
+                this.toggleBtn = document.getElementById('editToggle');
+                this.saveBtn = document.getElementById('saveHtmlBtn');
+                this.hideTimeout = null;
+                this.editables = Array.from(document.querySelectorAll('.slide h1, .slide h2, .slide h3, .slide p, .slide li'));
+
+                this.editables.forEach((el, i) => {
+                    el.setAttribute('data-edit-id', `ed-${i}`);
+                });
+
+                this.restoreEdits();
+                this.bindEvents();
+            }
+
+            toggle() {
+                this.isActive = !this.isActive;
+                document.body.classList.toggle('edit-mode', this.isActive);
+                this.toggleBtn.classList.toggle('active', this.isActive);
+                this.toggleBtn.classList.toggle('show', this.isActive);
+
+                this.editables.forEach(el => {
+                    el.setAttribute('data-editable', this.isActive ? 'true' : 'false');
+                    el.contentEditable = this.isActive ? 'true' : 'false';
+                });
+            }
+
+            saveEdits() {
+                const map = {};
+                this.editables.forEach(el => {
+                    map[el.getAttribute('data-edit-id')] = el.innerHTML;
+                });
+                try {
+                    localStorage.setItem(this.storageKey, JSON.stringify(map));
+                } catch (_) {}
+            }
+
+            restoreEdits() {
+                try {
+                    const raw = localStorage.getItem(this.storageKey);
+                    if (!raw) return;
+                    const map = JSON.parse(raw);
+                    this.editables.forEach(el => {
+                        const id = el.getAttribute('data-edit-id');
+                        if (map[id]) el.innerHTML = map[id];
+                    });
+                } catch (_) {}
+            }
+
+            exportHtml() {
+                const wasActive = this.isActive;
+                if (wasActive) this.toggle();
+                const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'final_project_presentation.html';
+                a.click();
+                URL.revokeObjectURL(a.href);
+                if (wasActive) this.toggle();
+            }
+
+            bindEvents() {
+                this.toggleBtn.addEventListener('click', () => this.toggle());
+                this.hotzone.addEventListener('click', () => this.toggle());
+                this.saveBtn.addEventListener('click', () => this.exportHtml());
+
+                const show = () => {
+                    clearTimeout(this.hideTimeout);
+                    this.toggleBtn.classList.add('show');
+                };
+                const scheduleHide = () => {
+                    this.hideTimeout = setTimeout(() => {
+                        if (!this.isActive) this.toggleBtn.classList.remove('show');
+                    }, 400);
+                };
+
+                this.hotzone.addEventListener('mouseenter', show);
+                this.hotzone.addEventListener('mouseleave', scheduleHide);
+                this.toggleBtn.addEventListener('mouseenter', show);
+                this.toggleBtn.addEventListener('mouseleave', scheduleHide);
+
+                document.addEventListener('keydown', (e) => {
+                    if ((e.key === 'e' || e.key === 'E') && !e.target.isContentEditable) {
+                        this.toggle();
+                    } else if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+                        if (this.isActive) {
+                            e.preventDefault();
+                            this.saveEdits();
+                            this.exportHtml();
+                        }
+                    }
+                });
+
+                this.editables.forEach(el => {
+                    el.addEventListener('input', () => this.saveEdits());
+                });
+            }
+        }
+
+        /* =====================================================================
+           4. AMBIENT RISING-BUBBLE CANVAS (Subtle Atmospheric Motion)
+              Automatically pauses when prefers-reduced-motion is enabled.
+           ===================================================================== */
+        (function setupAmbientBubbles() {
+            const canvas = document.getElementById('ambientCanvas');
+            if (!canvas) return;
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+            const ctx = canvas.getContext('2d');
+            const bubbles = Array.from({ length: 34 }, () => ({
+                x: Math.random() * 1920,
+                y: Math.random() * 1080,
+                r: 2 + Math.random() * 6,
+                speed: 0.25 + Math.random() * 0.75,
+                drift: (Math.random() - 0.5) * 0.45,
+                alpha: 0.14 + Math.random() * 0.28
+            }));
+
+            function frame() {
+                ctx.clearRect(0, 0, 1920, 1080);
+                for (const b of bubbles) {
+                    b.y -= b.speed;
+                    b.x += b.drift + Math.sin(b.y * 0.015) * 0.22;
+                    if (b.y < -20) {
+                        b.y = 1100;
+                        b.x = Math.random() * 1920;
+                    }
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                    ctx.strokeStyle = `rgba(125, 211, 252, ${b.alpha})`;
+                    ctx.lineWidth = 1.4;
+                    ctx.stroke();
+                }
+                requestAnimationFrame(frame);
+            }
+            requestAnimationFrame(frame);
+        })();
+
+        /* =====================================================================
+           5. CHARTS — Slide 4 (Flood Escalation) & Slide 12 (Codebase LOC)
+              Uses Chart.js with crisp inline SVG fallback for offline projectors.
+           ===================================================================== */
+        (function setupCharts() {
+            // Inline value-label plugin so bar values remain legible from the back of the hall
+            const barValueLabels = {
+                id: 'barValueLabels',
+                afterDatasetsDraw(chart) {
+                    const { ctx } = chart;
+                    const meta = chart.getDatasetMeta(0);
+                    const isHorizontal = chart.options.indexAxis === 'y';
+                    ctx.save();
+                    ctx.font = '700 15px "JetBrains Mono", monospace';
+                    ctx.fillStyle = '#f8fafc';
+                    meta.data.forEach((bar, i) => {
+                        const raw = chart.data.datasets[0].data[i];
+                        if (isHorizontal) {
+                            ctx.textAlign = 'left';
+                            ctx.textBaseline = 'middle';
+                            ctx.fillText(raw.toLocaleString(), bar.x + 8, bar.y);
+                        } else {
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'bottom';
+                            ctx.fillText(raw.toFixed(raw === 0.225 ? 3 : 2) + ' m/s', bar.x, bar.y - 10);
+                        }
+                    });
+                    ctx.restore();
+                }
+            };
+
+            // Slide 4: 3-Zone Flood Rise Speed Escalation
+            const zCanvas = document.getElementById('zoneEscalationChart');
+            if (zCanvas) {
+                if (typeof Chart !== 'undefined') {
+                    new Chart(zCanvas, {
+                        type: 'bar',
+                        plugins: [barValueLabels],
+                        data: {
+                            labels: ['Zone 1 · Basement', 'Zone 2 · Living', 'Zone 3 · Attic'],
+                            datasets: [
+                                {
+                                    type: 'bar',
+                                    label: 'Rise Speed (m/s)',
+                                    data: [0.15, 0.225, 0.33],
+                                    backgroundColor: [
+                                        'rgba(56, 189, 248, 0.72)',
+                                        'rgba(255, 107, 43, 0.78)',
+                                        'rgba(251, 113, 133, 0.85)'
+                                    ],
+                                    borderColor: ['#38bdf8', '#ff6b2b', '#fb7185'],
+                                    borderWidth: 2,
+                                    borderRadius: 10
+                                },
+                                {
+                                    type: 'line',
+                                    label: 'Escalation Curve',
+                                    data: [0.15, 0.225, 0.33],
+                                    borderColor: '#22d3ee',
+                                    backgroundColor: '#22d3ee',
+                                    borderWidth: 3,
+                                    pointRadius: 5,
+                                    tension: 0.35
+                                }
+                            ]
+                        },
+                        options: {
+                            animation: false,
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            layout: { padding: { left: 8, right: 12, top: 26, bottom: 4 } },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    callbacks: { label: (ctx) => `${ctx.parsed.y.toFixed(3)} m/s` }
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    grid: { display: false },
+                                    ticks: { color: '#e2e8f0', font: { size: 15, weight: '700', family: 'Plus Jakarta Sans' } }
+                                },
+                                y: {
+                                    beginAtZero: true,
+                                    max: 0.40,
+                                    grid: { color: 'rgba(148, 163, 184, 0.16)' },
+                                    ticks: {
+                                        color: '#94a3b8',
+                                        padding: 8,
+                                        font: { size: 14, family: 'JetBrains Mono' },
+                                        callback: (v) => v.toFixed(2)
+                                    }
+                                }
+                            }
+                        }
+                    });
+                } else {
+                    document.getElementById('zoneChartContainer').innerHTML = `
+                        <svg viewBox="0 0 560 320" style="width:100%;height:100%;">
+                            <line x1="72" y1="262" x2="528" y2="262" stroke="#475569" stroke-width="2"/>
+                            <rect x="108" y="164" width="96" height="98" rx="8" fill="#38bdf8" fill-opacity="0.82"/>
+                            <text x="156" y="148" fill="#e0f2fe" font-size="18" font-weight="700" text-anchor="middle" font-family="JetBrains Mono">0.15</text>
+                            <text x="156" y="294" fill="#cbd5e1" font-size="16" font-weight="700" text-anchor="middle">Zone 1 (1.0×)</text>
+                            <rect x="248" y="114" width="96" height="148" rx="8" fill="#ff6b2b" fill-opacity="0.86"/>
+                            <text x="296" y="98" fill="#fed7aa" font-size="18" font-weight="700" text-anchor="middle" font-family="JetBrains Mono">0.225</text>
+                            <text x="296" y="294" fill="#cbd5e1" font-size="16" font-weight="700" text-anchor="middle">Zone 2 (1.5×)</text>
+                            <rect x="388" y="46" width="96" height="216" rx="8" fill="#fb7185" fill-opacity="0.88"/>
+                            <text x="436" y="30" fill="#fecdd3" font-size="18" font-weight="700" text-anchor="middle" font-family="JetBrains Mono">0.33</text>
+                            <text x="436" y="294" fill="#cbd5e1" font-size="16" font-weight="700" text-anchor="middle">Zone 3 (2.2×)</text>
+                            <path d="M156,164 L296,114 L436,46" fill="none" stroke="#22d3ee" stroke-width="3.5"/>
+                        </svg>`;
+                }
+            }
+
+            // Slide 12: Modular C# Codebase Distribution (LOC across 4 Groups)
+            const cCanvas = document.getElementById('codebaseChart');
+            if (cCanvas) {
+                if (typeof Chart !== 'undefined') {
+                    new Chart(cCanvas, {
+                        type: 'bar',
+                        plugins: [barValueLabels],
+                        data: {
+                            labels: ['Group B · Env (4)', 'Group D · AI/Win (10)', 'Group A · Core/UI (10)', 'Group C · Water (5)'],
+                            datasets: [{
+                                label: 'Lines of C#',
+                                data: [2572, 2473, 1911, 1690],
+                                backgroundColor: [
+                                    'rgba(255, 107, 43, 0.82)',
+                                    'rgba(251, 191, 36, 0.84)',
+                                    'rgba(56, 189, 248, 0.80)',
+                                    'rgba(34, 211, 238, 0.82)'
+                                ],
+                                borderColor: ['#ff6b2b', '#fbbf24', '#38bdf8', '#22d3ee'],
+                                borderWidth: 2,
+                                borderRadius: 8
+                            }]
+                        },
+                        options: {
+                            animation: false,
+                            indexAxis: 'y',
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            layout: { padding: { left: 4, right: 56, top: 4, bottom: 4 } },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    callbacks: { label: (ctx) => `${ctx.parsed.x.toLocaleString()} LOC` }
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    beginAtZero: true,
+                                    max: 3000,
+                                    grid: { color: 'rgba(148, 163, 184, 0.14)' },
+                                    ticks: { color: '#94a3b8', font: { size: 13, family: 'JetBrains Mono' } }
+                                },
+                                y: {
+                                    grid: { display: false },
+                                    ticks: { color: '#e2e8f0', font: { size: 14, weight: '700', family: 'Plus Jakarta Sans' } }
+                                }
+                            }
+                        }
+                    });
+                } else {
+                    document.getElementById('codebaseChartContainer').innerHTML = `
+                        <svg viewBox="0 0 540 260" style="width:100%;height:100%;">
+                            <text x="10" y="42" fill="#e2e8f0" font-size="15" font-weight="700">Group B · Env</text>
+                            <rect x="170" y="20" width="290" height="32" rx="6" fill="#ff6b2b" fill-opacity="0.86"/>
+                            <text x="470" y="42" fill="#fed7aa" font-size="14" font-family="JetBrains Mono">2,572</text>
+                            <text x="10" y="102" fill="#e2e8f0" font-size="15" font-weight="700">Group D · AI/Win</text>
+                            <rect x="170" y="80" width="278" height="32" rx="6" fill="#fbbf24" fill-opacity="0.86"/>
+                            <text x="458" y="102" fill="#fef08a" font-size="14" font-family="JetBrains Mono">2,473</text>
+                            <text x="10" y="162" fill="#e2e8f0" font-size="15" font-weight="700">Group A · Core/UI</text>
+                            <rect x="170" y="140" width="215" height="32" rx="6" fill="#38bdf8" fill-opacity="0.84"/>
+                            <text x="395" y="162" fill="#bae6fd" font-size="14" font-family="JetBrains Mono">1,911</text>
+                            <text x="10" y="222" fill="#e2e8f0" font-size="15" font-weight="700">Group C · Water</text>
+                            <rect x="170" y="200" width="190" height="32" rx="6" fill="#22d3ee" fill-opacity="0.84"/>
+                            <text x="370" y="222" fill="#a5f3fc" font-size="14" font-family="JetBrains Mono">1,690</text>
+                        </svg>`;
+                }
+            }
+        })();
+
+        // Boot controllers
+        new SlidePresentation();
+        new InlineEditor();
+    </script>
+</body>
+</html>

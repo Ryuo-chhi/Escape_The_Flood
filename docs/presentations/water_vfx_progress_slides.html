@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Water System & Underwater VFX — Progress Presentation (Thang Saoly)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-deep: #07131f;
+            --bg-surface: #0c1f33;
+            --bg-card: rgba(16, 40, 64, 0.72);
+            --border-subtle: rgba(86, 196, 255, 0.22);
+            --border-bright: rgba(86, 196, 255, 0.5);
+            --accent-cyan: #38bdf8;
+            --accent-aqua: #22d3ee;
+            --accent-orange: #f97316;
+            --accent-green: #34d399;
+            --accent-red: #f87171;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --font-heading: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            --font-body: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #030a12;
+            color: var(--text-primary);
+            font-family: var(--font-body);
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-aqua), var(--accent-orange));
+            transition: width 0.35s ease;
+            z-index: 1000;
+        }
+
+        .slide-deck {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        @media (min-width: 769px) {
+            .slide-deck {
+                max-width: calc(100vh * 16 / 9);
+                max-height: calc(100vw * 9 / 16);
+                margin: auto;
+                position: absolute;
+                inset: 0;
+                box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65);
+            }
+        }
+
+        .slide {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 44px 56px 68px;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.35s ease;
+            background: radial-gradient(circle at 85% 15%, rgba(14, 116, 144, 0.25), transparent 48%),
+                        radial-gradient(circle at 12% 88%, rgba(56, 189, 248, 0.14), transparent 45%),
+                        linear-gradient(160deg, var(--bg-deep) 0%, #0a1b2e 55%, #06111c 100%);
+            overflow: hidden;
+        }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .slide-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 20px;
+            border-bottom: 1px solid var(--border-subtle);
+            padding-bottom: 14px;
+            flex-shrink: 0;
+        }
+
+        .eyebrow {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--accent-orange);
+            margin-bottom: 6px;
+        }
+
+        h1 {
+            font-family: var(--font-heading);
+            font-size: clamp(34px, 4.4vw, 60px);
+            font-weight: 800;
+            line-height: 1.08;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, #ffffff 15%, #7dd3fc 65%, #22d3ee 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        h2 {
+            font-family: var(--font-heading);
+            font-size: clamp(24px, 2.7vw, 38px);
+            font-weight: 700;
+            letter-spacing: -0.015em;
+            color: #ffffff;
+        }
+
+        h3 {
+            font-size: clamp(15px, 1.35vw, 19px);
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 8px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid var(--border-bright);
+            color: #bae6fd;
+            white-space: nowrap;
+        }
+
+        .badge.green {
+            background: rgba(52, 211, 153, 0.14);
+            border-color: rgba(52, 211, 153, 0.45);
+            color: #a7f3d0;
+        }
+
+        .badge.orange {
+            background: rgba(249, 115, 22, 0.16);
+            border-color: rgba(249, 115, 22, 0.45);
+            color: #fed7aa;
+        }
+
+        .badge.red {
+            background: rgba(248, 113, 113, 0.16);
+            border-color: rgba(248, 113, 113, 0.45);
+            color: #fecaca;
+        }
+
+        .slide-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 18px;
+            min-height: 0;
+            padding: 16px 0 4px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            align-items: stretch;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            align-items: stretch;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 20px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            backdrop-filter: blur(8px);
+        }
+
+        .card.accent-top-cyan { border-top: 3px solid var(--accent-cyan); }
+        .card.accent-top-orange { border-top: 3px solid var(--accent-orange); }
+        .card.accent-top-green { border-top: 3px solid var(--accent-green); }
+        .card.accent-top-red { border-top: 3px solid var(--accent-red); }
+
+        p, li {
+            font-size: clamp(13px, 1.15vw, 16px);
+            line-height: 1.5;
+            color: var(--text-secondary);
+        }
+
+        ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        ul li {
+            position: relative;
+            padding-left: 18px;
+        }
+
+        ul li::before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: var(--accent-cyan);
+            font-weight: 700;
+        }
+
+        code {
+            font-family: var(--font-mono);
+            font-size: 0.88em;
+            padding: 2px 6px;
+            border-radius: 5px;
+            background: rgba(56, 189, 248, 0.14);
+            color: #e0f2fe;
+        }
+
+        .formula-box {
+            font-family: var(--font-mono);
+            font-size: clamp(13px, 1.15vw, 16px);
+            background: rgba(4, 15, 28, 0.85);
+            border: 1px solid var(--border-bright);
+            border-left: 4px solid var(--accent-aqua);
+            border-radius: 10px;
+            padding: 14px 18px;
+            color: #e0f2fe;
+            line-height: 1.55;
+        }
+
+        .stat-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+
+        .stat-card {
+            background: rgba(12, 31, 51, 0.85);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 14px 16px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: clamp(22px, 2.3vw, 32px);
+            font-weight: 800;
+            color: var(--accent-cyan);
+            line-height: 1.1;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        /* Title Slide Specific */
+        .hero-layout {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 100%;
+            gap: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-subtitle {
+            font-size: clamp(17px, 1.7vw, 24px);
+            color: #bae6fd;
+            max-width: 780px;
+            line-height: 1.45;
+        }
+
+        .hero-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px 26px;
+            margin-top: 12px;
+            padding-top: 18px;
+            border-top: 1px solid var(--border-subtle);
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .hero-meta strong { color: #ffffff; }
+
+        .wave-bg {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 150px;
+            opacity: 0.25;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Architecture Diagram */
+        .arch-hub {
+            background: linear-gradient(135deg, rgba(14, 116, 144, 0.45), rgba(2, 132, 199, 0.35));
+            border: 2px solid var(--accent-cyan);
+            border-radius: 14px;
+            padding: 14px 22px;
+            text-align: center;
+            max-width: 560px;
+            margin: 0 auto;
+        }
+
+        .arch-connector {
+            text-align: center;
+            color: var(--accent-aqua);
+            font-size: 18px;
+            letter-spacing: 12px;
+            line-height: 1;
+            margin: -6px 0;
+        }
+
+        /* Visual Swatches */
+        .visual-preview {
+            height: 68px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 13px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .preview-dry {
+            background: linear-gradient(135deg, #334155, #1e293b);
+            color: #f8fafc;
+        }
+
+        .preview-underwater {
+            background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.55), rgba(7, 56, 94, 0.95));
+            box-shadow: inset 0 0 28px rgba(2, 24, 43, 0.9);
+            color: #e0f2fe;
+        }
+
+        .preview-lowbreath {
+            background: radial-gradient(circle at 50% 50%, rgba(14, 74, 110, 0.55) 35%, rgba(185, 28, 28, 0.9) 100%);
+            box-shadow: inset 0 0 32px rgba(220, 38, 38, 0.95);
+            color: #fee2e2;
+        }
+
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-card);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border-subtle);
+        }
+
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+            font-size: clamp(12.5px, 1.05vw, 15px);
+        }
+
+        th {
+            background: rgba(14, 116, 144, 0.35);
+            color: #e0f2fe;
+            font-weight: 700;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        tr:last-child td { border-bottom: none; }
+        td strong { color: #ffffff; }
+
+        /* Chart wrapper */
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .chart-wrap {
+            position: relative;
+            width: 100%;
+            height: clamp(200px, 34vh, 290px);
+        }
+
+        /* Navigation Controls */
+        .nav-controls {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 6px 14px;
+            background: rgba(7, 19, 31, 0.85);
+            border: 1px solid var(--border-subtle);
+            border-radius: 999px;
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+        }
+
+        .nav-btn {
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid var(--border-subtle);
+            color: #e0f2fe;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 15px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .nav-btn:hover { background: rgba(56, 189, 248, 0.3); }
+
+        .nav-btn.text-btn {
+            width: auto;
+            border-radius: 999px;
+            padding: 0 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .slide-counter {
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 600;
+            min-width: 48px;
+            text-align: center;
+        }
+
+        .slide-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-muted);
+            padding-top: 8px;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 768px) {
+            .slide { padding: 24px 20px 64px; }
+            .grid-2, .grid-3, .stat-row { grid-template-columns: 1fr; }
+        }
+
+        /* Clean 16:9 Print / Save-as-PDF support */
+        @media print {
+            @page { size: 13.333in 7.5in; margin: 0; }
+            body { overflow: visible; background: #07131f; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .progress-bar, .nav-controls { display: none !important; }
+            .slide-deck { position: static; width: 100%; height: auto; max-width: none; max-height: none; box-shadow: none; overflow: visible; }
+            .slide {
+                position: relative !important;
+                opacity: 1 !important;
+                visibility: visible !important;
+                width: 13.333in;
+                height: 7.5in;
+                page-break-after: always;
+                break-after: page;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-bar" id="progressBar"></div>
+
+    <div class="slide-deck">
+
+        <!-- SLIDE 1: TITLE -->
+        <section class="slide active">
+            <div class="hero-layout">
+                <div>
+                    <div class="eyebrow">CADT · IDT · Game Development · Progress Update</div>
+                    <h1>Water System &amp;<br>Underwater VFX</h1>
+                </div>
+                <p class="hero-subtitle">
+                    Rising flood simulation, 3-zone pacing, URP underwater post-processing, and surface particle effects for <strong>Escape the Flooded Building</strong>.
+                </p>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:4px;">
+                    <span class="badge green">PR #20 &amp; #21 Merged to main</span>
+                    <span class="badge">Unity 6 (6000.3.8f1) URP</span>
+                    <span class="badge orange">4 / 4 Unit Tests Passed</span>
+                </div>
+                <div class="hero-meta">
+                    <span><strong>Presenter:</strong> Mr. Thang Saoly (Member 3 — Coder &amp; VFX)</span>
+                    <span><strong>Team:</strong> Group 3</span>
+                    <span><strong>Lecturer:</strong> Dr. VA Hongly</span>
+                    <span><strong>Date:</strong> Dec 15, 2026</span>
+                </div>
+            </div>
+            <svg class="wave-bg" viewBox="0 0 1440 200" preserveAspectRatio="none">
+                <path fill="#38bdf8" fill-opacity="0.55" d="M0,96L60,112C120,128,240,160,360,154.7C480,149,600,107,720,96C840,85,960,107,1080,122.7C1200,139,1320,149,1380,154.7L1440,160L1440,200L0,200Z"></path>
+                <path fill="#22d3ee" fill-opacity="0.35" d="M0,140L80,128C160,117,320,96,480,106.7C640,117,800,160,960,165.3C1120,171,1280,139,1360,122.7L1440,107L1440,200L0,200Z"></path>
+            </svg>
+        </section>
+
+        <!-- SLIDE 2: WEEKLY CHECK-IN SUMMARY -->
+        <section class="slide">
+            <div class="slide-header">
+                <div>
+                    <div class="eyebrow">01 · Progress Check-In</div>
+                    <h2>Completed · Challenges · Next Steps</h2>
+                </div>
+                <span class="badge green">Member 3 Core Scope Done</span>
+            </div>
+            <div class="slide-body">
+                <div class="grid-3">
+                    <div class="card accent-top-green">
+                        <span class="badge green" style="width:fit-content;">01 · Completed</span>
+                        <h3>Shipped &amp; Merged</h3>
+                        <ul>
+                            <li><strong>Rising Flood Engine:</strong> <code>WaterBody.cs</code> + 3-zone speed escalation.</li>
+                            <li><strong>URP Underwater Visuals:</strong> Blue tint, depth fog &amp; pulsing red low-breath vignette.</li>
+                            <li><strong>Particle VFX:</strong> Entry/exit splash bursts, swim spray &amp; rising bubbles.</li>
+                            <li><strong>Surface Polish:</strong> High-contrast foam ripples on <code>CartoonWater.mat</code>.</li>
+                        </ul>
+                    </div>
+                    <div class="card accent-top-orange">
+                        <span class="badge orange" style="width:fit-content;">02 · Challenges Faced</span>
+                        <h3>Problems Solved</h3>
+                        <ul>
+                            <li><strong>Mid-Air Swimming:</strong> Fixed with 3D X/Z perimeter checks in <code>GetWaterBounds()</code>.</li>
+                            <li><strong>Hidden Post-Processing:</strong> Auto-enabled URP camera post-processing at runtime.</li>
+                            <li><strong>Stuck Fog on Restart:</strong> Captured &amp; restored original scene fog on disable/destroy.</li>
+                            <li><strong>Scene Merge Conflicts:</strong> Auto-attached VFX scripts at runtime without editing <code>Main.unity</code>.</li>
+                        </ul>
+                    </div>
+                    <div class="card accent-top-cyan">
+                        <span class="badge" style="width:fit-content;">03 · Next Up</span>
+                        <h3>Final Release (Dec 16–23)</h3>
+                        <ul>
+                            <li><strong>Audio Hookup:</strong> Connect splash &amp; camera-submerge events to Sokthearith's <code>AudioManager</code>.</li>
+                            <li><strong>Alpha Playtest:</strong> Full basement-to-roof test with David's lighting &amp; Chhunhour's shark.</li>
+                            <li><strong>Final Submission:</strong> Update README, record gameplay demo &amp; polish Dec 24–25 slides.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-footer">
+                <span>Escape the Flooded Building — Group 3</span>
+                <span>Thang Saoly · Water System &amp; VFX</span>
+            </div>
+        </section>
+
+        <!-- SLIDE 3: SYSTEM ARCHITECTURE -->
+        <section class="slide">
+            <div class="slide-header">
+                <div>
+                    <div class="eyebrow">02 · Modular Architecture</div>
+                    <h2>4 Clean Scripts, Zero Scene Conflicts</h2>
+                </div>
+                <span class="badge">Assets/Project/Scripts/Water/</span>
+            </div>
+            <div class="slide-body" style="gap:14px;">
+                <div class="arch-hub">
+                    <h3 style="margin-bottom:4px; color:#e0f2fe;"><code>WaterBody.cs</code> (Singleton Flood Controller)</h3>
+                    <p style="font-size:14px; color:#bae6fd;">Owns <code>CurrentWaterY</code>, 3-zone rise speed, wave oscillation, <code>GetWaterBounds()</code>, and auto-attaches VFX.</p>
+                </div>
+                <div class="arch-connector">▼ ▼ ▼</div>
+                <div class="grid-3">
+                    <div class="card accent-top-cyan">
+                        <h3><code>IWaterSubmergible.cs</code></h3>
+                        <p>3-method interface (<code>OnEnter</code>, <code>OnStay</code>, <code>OnExit</code>).</p>
+                        <ul>
+                            <li>Decouples Water from <code>PlayerMovement</code>.</li>
+                            <li><strong>Shark AI</strong> queries <code>GetWaterBounds()</code> &amp; <code>IsPositionUnderwater()</code>.</li>
+                        </ul>
+                    </div>
+                    <div class="card accent-top-orange">
+                        <h3><code>UnderwaterVisualController.cs</code></h3>
+                        <p>Camera submersion &amp; oxygen feedback.</p>
+                        <ul>
+                            <li>Drives URP Global Volume + depth fog.</li>
+                            <li>Emits <code>OnCameraSubmergedChanged</code> &amp; <code>OnLowBreathWarningChanged</code>.</li>
+                        </ul>
+                    </div>
+                    <div class="card accent-top-green">
+                        <h3><code>WaterVFXController.cs</code></h3>
+                        <p>Dynamic surface &amp; underwater particles.</p>
+                        <ul>
+                            <li>Splash bursts, swim spray &amp; rising bubbles.</li>
+                            <li>Emits <code>OnPlayerSplash(pos, isEntry)</code> for AudioManager SFX.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-footer">
+                <span>Escape the Flooded Building — Group 3</span>
+                <span>Modular &amp; Team-Friendly Integration</span>
+            </div>
+        </section>
+
+        <!-- SLIDE 4: FLOOD SIMULATION & 3-ZONE PACING -->
+        <section class="slide">
+            <div class="slide-header">
+                <div>
+                    <div class="eyebrow">03 · Core Flood Logic</div>
+                    <h2>Rising Water &amp; 3-Zone Tension Ramp</h2>
+                </div>
+                <span class="badge">Main.unity: 0m → 26.5m</span>
+            </div>
+            <div class="slide-body">
+                <div class="grid-2">
+                    <div style="display:flex; flex-direction:column; gap:14px; justify-content:center;">
+                        <div class="formula-box">
+                            <strong>Surface Height:</strong><br>
+                            CurrentWaterY = floorY + currentHeight + waveOffset<br><br>
+                            <strong>Per-Frame Rise:</strong><br>
+                            currentHeight += riseSpeed × zoneMultiplier × Δt
+                        </div>
+                        <div class="card">
+                            <h3>Why This Design Works</h3>
+                            <ul>
+                                <li><strong>Pinned to Floor:</strong> Bottom stays anchored at <code>floorY = 0</code> while the surface climbs to <code>26.5m</code> (just below roof finish at <code>28.45m</code>).</li>
+                                <li><strong>Natural Wave Feel:</strong> Sine-wave <code>waveOffset</code> gives smooth bobbing motion.</li>
+                                <li><strong>Escalating Tension:</strong> Calm Zone 1 tutorial smoothly intensifies into a fast Zone 3 attic climb.</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <h3 style="margin:0;">Flood Rise Speed by Building Zone</h3>
+                            <span class="badge orange">Base: 0.15 m/s</span>
+                        </div>
+                        <div class="chart-wrap">
+                            <canvas id="zoneSpeedChart"></canvas>
+                        </div>
+                        <p style="font-size:12.5px; color:var(--text-muted); text-align:center;">
+                            Zone 1 (&lt;35%): <strong>1.0×</strong> (0.15 m/s) · Zone 2 (35–70%): <strong>1.5×</strong> (0.225 m/s) · Zone 3 (≥70%): <strong>2.2×</strong> (0.33 m/s)
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-footer">
+                <span>Escape the Flooded Building — Group 3</span>
+                <span>WaterBody.cs — Zone Pacing</span>
+            </div>
+        </section>
+
+        <!-- SLIDE 5: UNDERWATER POST-PROCESSING & VIGNETTE -->
+        <section class="slide">
+            <div class="slide-header">
+                <div>
+                    <div class="eyebrow">04 · Camera Visual Feedback</div>
+                    <h2>URP Underwater Tint, Fog &amp; Breath Warning</h2>
+                </div>
+                <span class="badge">Execution Order: +100 (LateUpdate)</span>
+            </div>
+            <div class="slide-body">
+                <div class="grid-3">
+                    <div class="card accent-top-cyan">
+                        <div class="visual-preview preview-dry">Above Surface (Dry)</div>
+                        <h3>Normal Gameplay</h3>
+                        <ul>
+                            <li>Camera above <code>CurrentWaterY</code>.</li>
+                            <li>URP Underwater Volume weight = <code>0</code>.</li>
+                            <li>Original scene <code>RenderSettings.fog</code> preserved cleanly.</li>
+                        </ul>
+                    </div>
+                    <div class="card accent-top-cyan">
+                        <div class="visual-preview preview-underwater">Camera Submerged</div>
+                        <h3>Underwater Immersion</h3>
+                        <ul>
+                            <li>Smooth blend (<code>0 → 1</code>) into URP <code>ColorAdjustments</code> aqua tint.</li>
+                            <li>Subtle <code>ChromaticAberration</code> + exponential blue depth fog.</li>
+                            <li>Runs right after <code>ThirdPersonCamera</code> — zero 1-frame flicker.</li>
+                        </ul>
+                    </div>
+                    <div class="card accent-top-red">
+                        <div class="visual-preview preview-lowbreath">Low Breath (&lt; 25%)</div>
+                        <h3>Urgent Drowning Cue</h3>
+                        <ul>
+                            <li>Pulsing crimson URP <code>Vignette</code> activates when oxygen drops below <code>25%</code>.</li>
+                            <li>Pulse speed accelerates as breath approaches <code>0%</code>.</li>
+                            <li>Works even when camera looks down from above water.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-footer">
+                <span>Escape the Flooded Building — Group 3</span>
+                <span>UnderwaterVisualController.cs</span>
+            </div>
+        </section>
+
+        <!-- SLIDE 6: WATER PARTICLES & SURFACE SHADER -->
+        <section class="slide">
+            <div class="slide-header">
+                <div>
+                    <div class="eyebrow">05 · Particle VFX &amp; Material Polish</div>
+                    <h2>Splashes, Surface-Clamped Bubbles &amp; Ripples</h2>
+                </div>
+                <span class="badge green">URP Particles/Unlit + Double-Sided Water</span>
+            </div>
+            <div class="slide-body">
+                <div class="grid-3">
+                    <div class="card accent-top-cyan">
+                        <h3>Entry &amp; Exit Splashes</h3>
+                        <ul>
+                            <li>Monitors <code>PlayerMovement.IsUnderwater</code> transitions.</li>
+                            <li>Emits <strong>28 droplets</strong> on water plunge and <strong>16 droplets</strong> when jumping out.</li>
+                            <li>Adds subtle surface spray while swimming near the waterline.</li>
+                        </ul>
+                    </div>
+                    <div class="card accent-top-green">
+                        <h3>Underwater Rising Bubbles</h3>
+                        <ul>
+                            <li>Generates procedural hollow bubble-ring texture with highlight.</li>
+                            <li>Rate escalates from <strong>8/s → 22/s</strong> when breath is below <code>25%</code>.</li>
+                            <li><strong>Smart Surface Pop:</strong> Particles killed at <code>CurrentWaterY - 0.03m</code> so bubbles never float in air.</li>
+                        </ul>
+                    </div>
+                    <div class="card accent-top-orange">
+                        <h3>Cartoon Water Surface</h3>
+                        <ul>
+                            <li><code>CartoonWater.shadergraph</code> uses Voronoi ripples + wave vertex motion.</li>
+                            <li><code>RenderFace: Both</code> keeps water visible from both above and underneath.</li>
+                            <li>Tuned teal base + bright foam-cyan ripples in <code>CartoonWater.mat</code> for instant readability.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-footer">
+                <span>Escape the Flooded Building — Group 3</span>
+                <span>WaterVFXController.cs &amp; CartoonWater.mat</span>
+            </div>
+        </section>
+
+        <!-- SLIDE 7: CHALLENGES, FIXES & VERIFICATION -->
+        <section class="slide">
+            <div class="slide-header">
+                <div>
+                    <div class="eyebrow">06 · Engineering Quality &amp; Verification</div>
+                    <h2>Key Bugs Fixed &amp; Automated Tests</h2>
+                </div>
+                <span class="badge green">Verified in Unity 6000.3.8f1</span>
+            </div>
+            <div class="slide-body" style="gap:16px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:28%;">Challenge / Bug</th>
+                            <th style="width:44%;">Root Cause &amp; Fix</th>
+                            <th style="width:28%;">Result</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Mid-Air Swimming</strong></td>
+                            <td>Checking only <code>y &lt; CurrentWaterY</code> triggered swimming outside open walls → added X/Z check via <code>GetWaterBounds()</code>.</td>
+                            <td>Swimming &amp; fog stay strictly inside building perimeter.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Invisible URP Volume</strong></td>
+                            <td><code>Main Camera</code> had <code>renderPostProcessing = false</code> → auto-enabled via <code>UniversalAdditionalCameraData</code>.</td>
+                            <td>Blue tint &amp; vignette work automatically in every scene.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Stuck Fog on Restart</strong></td>
+                            <td><code>RenderSettings.fog</code> is global → captured original fog in <code>Awake()</code> and restored in <code>OnDisable()</code>/<code>OnDestroy()</code>.</td>
+                            <td>Clean scene restarts &amp; Play Mode exits every time.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Bubbles in Dry Air</strong></td>
+                            <td>Upward bubble lifetime outlasted shallow depth → clamped <code>remainingLifetime = 0</code> at <code>CurrentWaterY</code>.</td>
+                            <td>Bubbles pop naturally right at the water surface.</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="stat-row">
+                    <div class="stat-card">
+                        <div class="stat-value" style="color:var(--accent-green);">0</div>
+                        <div class="stat-label">Compile Errors / Warnings</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" style="color:var(--accent-green);">4 / 4</div>
+                        <div class="stat-label">EditMode Tests Passed</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">0</div>
+                        <div class="stat-label">Main.unity Merge Conflicts</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" style="color:var(--accent-orange);">2 PRs</div>
+                        <div class="stat-label">#20 &amp; #21 Merged to main</div>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-footer">
+                <span>Escape the Flooded Building — Group 3</span>
+                <span>Assets/Project/Scripts/Water/Editor/WaterVisualsTests.cs</span>
+            </div>
+        </section>
+
+        <!-- SLIDE 8: LIVE DEMO & Q&A -->
+        <section class="slide">
+            <div class="slide-header">
+                <div>
+                    <div class="eyebrow">07 · Live Demo &amp; Team Handoff</div>
+                    <h2>Live Showcase &amp; Ready Audio Hooks</h2>
+                </div>
+                <span class="badge orange">Q&amp;A Welcome</span>
+            </div>
+            <div class="slide-body">
+                <div class="grid-2">
+                    <div class="card accent-top-cyan">
+                        <h3>What We Will Demo Now (Main.unity)</h3>
+                        <ul>
+                            <li><strong>1. Water Entry &amp; Ripples:</strong> Jump into rising water to see the splash burst and crisp foam ripples.</li>
+                            <li><strong>2. Underwater Dive (Ctrl / C):</strong> Dip camera below surface for smooth blue tint, depth fog &amp; rising bubbles.</li>
+                            <li><strong>3. Low-Breath Panic (&lt; 25%):</strong> Watch the pulsing red vignette &amp; accelerated bubbles, then surface and restart cleanly.</li>
+                        </ul>
+                    </div>
+                    <div class="card accent-top-green">
+                        <h3>Ready-to-Use Team Event Hooks</h3>
+                        <ul>
+                            <li><code>UnderwaterVisualController.OnCameraSubmergedChanged</code> → toggle underwater muffled audio filter.</li>
+                            <li><code>UnderwaterVisualController.OnLowBreathWarningChanged</code> → play low-breath heartbeat SFX loop.</li>
+                            <li><code>WaterVFXController.OnPlayerSplash</code> → trigger 3D splash sound at impact point.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div style="text-align:center; padding-top:10px;">
+                    <h2 style="font-size:clamp(26px, 3vw, 40px); color:#7dd3fc;">Thank You! Questions &amp; Feedback?</h2>
+                    <p style="margin-top:6px; color:var(--text-muted);">
+                        Mr. Thang Saoly · Group 3 — Escape the Flooded Building · <code>github.com/Ryuo-chhi/Escape_The_Flood</code>
+                    </p>
+                </div>
+            </div>
+            <div class="slide-footer">
+                <span>Press ← / → or Space to navigate · F for Fullscreen · Ctrl+P to Export PDF</span>
+                <span>Dec 15, 2026</span>
+            </div>
+        </section>
+
+    </div>
+
+    <div class="nav-controls">
+        <button class="nav-btn" onclick="prevSlide()" title="Previous (Left Arrow)">←</button>
+        <span class="slide-counter"><span id="current">1</span> / <span id="total">8</span></span>
+        <button class="nav-btn" onclick="nextSlide()" title="Next (Right Arrow / Space)">→</button>
+        <button class="nav-btn text-btn" onclick="toggleFullscreen()" title="Fullscreen (F)">Fullscreen</button>
+        <button class="nav-btn text-btn" onclick="window.print()" title="Export PDF (Ctrl+P)">PDF</button>
+    </div>
+
+    <script>
+        let current = 1;
+        const slides = document.querySelectorAll('.slide');
+        const total = slides.length;
+        document.getElementById('total').textContent = total;
+
+        function showSlide(n) {
+            if (n < 1) n = 1;
+            if (n > total) n = total;
+            current = n;
+            slides.forEach((s, i) => s.classList.toggle('active', i === n - 1));
+            document.getElementById('current').textContent = n;
+            document.getElementById('progressBar').style.width = ((n / total) * 100) + '%';
+        }
+
+        function nextSlide() { showSlide(current + 1); }
+        function prevSlide() { showSlide(current - 1); }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                e.preventDefault();
+                nextSlide();
+            } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                e.preventDefault();
+                prevSlide();
+            } else if (e.key === 'f' || e.key === 'F') {
+                toggleFullscreen();
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.nav-controls') && !e.target.closest('a')) {
+                nextSlide();
+            }
+        });
+
+        // Slide 4: 3-Zone Flood Pacing Chart (Chart.js with clean offline canvas fallback)
+        (function initZoneChart() {
+            const canvas = document.getElementById('zoneSpeedChart');
+            if (!canvas) return;
+
+            if (typeof Chart !== 'undefined') {
+                new Chart(canvas, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Zone 1: Basement\n(0% – 35%)', 'Zone 2: Living/Dining\n(35% – 70%)', 'Zone 3: Attic/Roof\n(70% – 100%)'],
+                        datasets: [{
+                            label: 'Rise Speed (m/s)',
+                            data: [0.15, 0.225, 0.33],
+                            backgroundColor: [
+                                'rgba(56, 189, 248, 0.72)',
+                                'rgba(249, 115, 22, 0.78)',
+                                'rgba(248, 113, 113, 0.85)'
+                            ],
+                            borderColor: ['#38bdf8', '#f97316', '#f87171'],
+                            borderWidth: 2,
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: (ctx) => `${ctx.parsed.y.toFixed(3)} m/s`
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: '#cbd5e1', font: { size: 12, weight: '600' } }
+                            },
+                            y: {
+                                beginAtZero: true,
+                                max: 0.4,
+                                grid: { color: 'rgba(148, 163, 184, 0.14)' },
+                                ticks: {
+                                    color: '#94a3b8',
+                                    callback: (val) => val.toFixed(2) + ' m/s'
+                                }
+                            }
+                        }
+                    }
+                });
+            } else {
+                // Offline fallback if projector has no internet access
+                const wrap = canvas.parentElement;
+                wrap.innerHTML = `
+                    <svg viewBox="0 0 460 220" style="width:100%;height:100%;">
+                        <line x1="55" y1="180" x2="435" y2="180" stroke="#475569" stroke-width="1.5"/>
+                        <rect x="85" y="120" width="80" height="60" rx="6" fill="#38bdf8" fill-opacity="0.8"/>
+                        <text x="125" y="110" fill="#e0f2fe" font-size="13" font-weight="700" text-anchor="middle">0.15 m/s (1.0x)</text>
+                        <text x="125" y="202" fill="#cbd5e1" font-size="12" text-anchor="middle">Zone 1</text>
+
+                        <rect x="205" y="90" width="80" height="90" rx="6" fill="#f97316" fill-opacity="0.85"/>
+                        <text x="245" y="80" fill="#fed7aa" font-size="13" font-weight="700" text-anchor="middle">0.225 m/s (1.5x)</text>
+                        <text x="245" y="202" fill="#cbd5e1" font-size="12" text-anchor="middle">Zone 2</text>
+
+                        <rect x="325" y="48" width="80" height="132" rx="6" fill="#f87171" fill-opacity="0.88"/>
+                        <text x="365" y="38" fill="#fecaca" font-size="13" font-weight="700" text-anchor="middle">0.33 m/s (2.2x)</text>
+                        <text x="365" y="202" fill="#cbd5e1" font-size="12" text-anchor="middle">Zone 3</text>
+                    </svg>
+                `;
+            }
+        })();
+
+        showSlide(1);
+    </script>
+</body>
+</html>
