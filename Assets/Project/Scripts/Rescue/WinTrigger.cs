@@ -1,5 +1,8 @@
+using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using EscapeTheFlood.GameCore;
+using EscapeTheFlood.Player;
 
 /// <summary>
 /// WinTrigger: Handles the victory condition when the player reaches the rooftop finish / rescue zone.
@@ -18,12 +21,30 @@ public class WinTrigger : MonoBehaviour
     [Tooltip("Optional sound effect to play when the victory condition is triggered.")]
     [SerializeField] private AudioClip victorySound;
 
-    [Tooltip("Optional AudioSource to play victory sound. If unassigned, AudioSource.PlayClipAtPoint will be used.")]
+    [Tooltip("Optional AudioSource to play victory sound. If unassigned, a 2D AudioSource is created at runtime.")]
     [SerializeField] private AudioSource audioSource;
+
+    [Header("Rooftop Helicopter Rotor Audio (3D Spatial)")]
+    [Tooltip("Optional looping helicopter rotor audio clip audible across Zone 3 and loudest on the rooftop.")]
+    [SerializeField] private AudioClip helicopterRotorClip;
+
+    [Tooltip("Optional 3D AudioSource for the helicopter rotor loop. Auto-created if helicopterRotorClip is assigned without a source.")]
+    [SerializeField] private AudioSource rotorAudioSource;
+
+    [SerializeField] private float rotorMinDistance = 4f;
+    [SerializeField] private float rotorMaxDistance = 28f;
+
+    [Range(0f, 1f)]
+    [SerializeField] private float rotorVolume = 0.7f;
 
     [Header("State (View Only)")]
     [Tooltip("Tracks whether the win condition has already been triggered.")]
     [SerializeField] private bool hasWon = false;
+
+    /// <summary>
+    /// Fired when the player enters the rooftop finish zone and triggers victory.
+    /// </summary>
+    public event Action OnVictoryTriggered;
 
     /// <summary>
     /// Public getter indicating if the player has triggered the win condition.
@@ -48,9 +69,39 @@ public class WinTrigger : MonoBehaviour
         {
             victoryPanel.SetActive(false);
         }
-        else
+        else if (GameManager.Instance == null)
         {
             Debug.LogWarning("[WinTrigger] 'victoryPanel' is not assigned in the Inspector! Please assign your victory UI panel.", this);
+        }
+
+        SetupHelicopterRotorAudio();
+    }
+
+    private void SetupHelicopterRotorAudio()
+    {
+        if (rotorAudioSource == null && helicopterRotorClip == null) return;
+
+        if (rotorAudioSource == null)
+        {
+            rotorAudioSource = gameObject.AddComponent<AudioSource>();
+            rotorAudioSource.playOnAwake = false;
+        }
+
+        rotorAudioSource.spatialBlend = 1f;
+        rotorAudioSource.rolloffMode = AudioRolloffMode.Logarithmic;
+        rotorAudioSource.minDistance = rotorMinDistance;
+        rotorAudioSource.maxDistance = rotorMaxDistance;
+        rotorAudioSource.loop = true;
+        rotorAudioSource.volume = rotorVolume;
+
+        if (helicopterRotorClip != null && rotorAudioSource.clip == null)
+        {
+            rotorAudioSource.clip = helicopterRotorClip;
+        }
+
+        if (rotorAudioSource.clip != null && !rotorAudioSource.isPlaying)
+        {
+            rotorAudioSource.Play();
         }
     }
 
@@ -63,53 +114,71 @@ public class WinTrigger : MonoBehaviour
         // 2. Prevent triggering multiple times
         if (hasWon) return;
 
+        if (GameManager.Instance != null &&
+            (GameManager.Instance.State == GameState.GameOver || GameManager.Instance.State == GameState.Victory))
+        {
+            return;
+        }
+
         // Verify if the entering object is tagged "Player"
         if (other.CompareTag("Player") || (other.attachedRigidbody != null && other.attachedRigidbody.CompareTag("Player")))
         {
+            PlayerMovement pm = other.GetComponentInParent<PlayerMovement>() ?? PlayerMovement.Instance;
+            if (pm != null && pm.IsDead) return;
+
             hasWon = true;
             TriggerWin();
         }
     }
 
     /// <summary>
-    /// Executes the win sequence: shows victory UI, unlocks cursor, and freezes gameplay.
+    /// Executes the win sequence: notifies listeners, plays victory audio, and delegates to GameManager.
     /// </summary>
     private void TriggerWin()
     {
         Debug.Log("[WinTrigger] Player reached the rooftop finish zone! Victory triggered.");
 
-        // 3. Enable the victory panel UI screen
-        if (victoryPanel != null)
-        {
-            victoryPanel.SetActive(true);
-        }
-
-        // 4. Unlock and show the mouse cursor so the player can click UI buttons
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-
-        // Play optional victory audio
+        OnVictoryTriggered?.Invoke();
         PlayVictoryAudio();
 
-        // 5. Pause the game so rising water, enemies, and physics freeze
-        Time.timeScale = 0f;
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.TriggerVictory();
+        }
+        else
+        {
+            // 3. Enable the victory panel UI screen
+            if (victoryPanel != null)
+            {
+                victoryPanel.SetActive(true);
+            }
+
+            // 4. Unlock and show the mouse cursor so the player can click UI buttons
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            // 5. Pause the game so rising water, enemies, and physics freeze
+            Time.timeScale = 0f;
+        }
     }
 
     /// <summary>
-    /// Plays the optional victory audio clip.
+    /// Plays the optional victory audio clip via a 2D AudioSource unaffected by listener pause.
     /// </summary>
     private void PlayVictoryAudio()
     {
         if (victorySound == null) return;
 
-        if (audioSource != null)
+        if (audioSource == null)
         {
-            audioSource.PlayOneShot(victorySound);
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.spatialBlend = 0f;
+            audioSource.playOnAwake = false;
+            audioSource.loop = false;
         }
-        else
-        {
-            AudioSource.PlayClipAtPoint(victorySound, transform.position);
-        }
+
+        audioSource.ignoreListenerPause = true;
+        audioSource.PlayOneShot(victorySound);
     }
 
     /// <summary>

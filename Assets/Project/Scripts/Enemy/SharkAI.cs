@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.Serialization;
 using EscapeTheFlood.Water;
@@ -222,6 +223,22 @@ public class SharkAI : MonoBehaviour
     [Tooltip("Smooth damp time for normalized turning rate used by banking.")]
     [SerializeField] private float turnSmoothTime = 0.15f;
 
+    [Header("Audio Hooks (Optional)")]
+    [Tooltip("Distance within which the Underwater Threat Drone activates while the shark is chasing/attacking (GDD: 8m).")]
+    [SerializeField] private float threatDroneRadius = 8.0f;
+
+    [Tooltip("Optional looping AudioSource for the Underwater Threat Drone.")]
+    [SerializeField] private AudioSource threatDroneSource;
+
+    [Tooltip("Optional AudioClip for the Underwater Threat Drone.")]
+    [SerializeField] private AudioClip threatDroneClip;
+
+    [Tooltip("Optional AudioSource for one-shot shark SFX (e.g., bite crunch).")]
+    [SerializeField] private AudioSource sfxAudioSource;
+
+    [Tooltip("Optional AudioClip played when a bite attack lands on the player.")]
+    [SerializeField] private AudioClip biteCrunchClip;
+
     private static readonly int SwimSpeedHash = Animator.StringToHash("SwimSpeed");
     private static readonly int BiteHash = Animator.StringToHash("Bite");
 
@@ -239,7 +256,18 @@ public class SharkAI : MonoBehaviour
     private float lostSightTimer;
     private float repositionTimer;
     private bool isActive;
+    private bool isThreatDroneActive;
 
+    /// <summary>Fired whenever the shark transitions between Patrol, Chase, and Attack (previousState, newState).</summary>
+    public event Action<SharkState, SharkState> OnStateChanged;
+
+    /// <summary>Fired when the Underwater Threat Drone should start (true) or stop (false) (Chase/Attack within threatDroneRadius).</summary>
+    public event Action<bool> OnThreatDroneActiveChanged;
+
+    /// <summary>Fired when a bite lunge connects with the player, passing the world impact position.</summary>
+    public event Action<Vector3> OnBiteHit;
+
+    public bool IsThreatDroneActive => isThreatDroneActive;
     public SharkState CurrentState => currentState;
     public Vector3 CurrentPatrolTarget => waterNavigator.CurrentPatrolTarget;
     public bool UseRandomWander
@@ -327,6 +355,12 @@ public class SharkAI : MonoBehaviour
         );
 
         UpdateAnimator();
+        UpdateThreatDroneState();
+    }
+
+    private void OnDisable()
+    {
+        SetThreatDroneActive(false);
     }
 
     #region State Machine
@@ -525,6 +559,10 @@ public class SharkAI : MonoBehaviour
             hasBittenThisLunge = true;
             Debug.Log($"<color=red><b>[SharkAI] Bite hit! -{attackDamage} HP</b></color>", this);
             playerTransform.SendMessage("TakeDamage", (float)attackDamage, SendMessageOptions.DontRequireReceiver);
+
+            Vector3 bitePos = SharkPlayerSensor.GetPlayerCenter(playerTransform, playerCenterHeight);
+            PlayBiteCrunchAudio(bitePos);
+            OnBiteHit?.Invoke(bitePos);
         }
 
         if (lungeTimer <= 0f)
@@ -537,6 +575,7 @@ public class SharkAI : MonoBehaviour
     private void SwitchState(SharkState newState)
     {
         if (currentState == newState) return;
+        SharkState previousState = currentState;
         currentState = newState;
 
         switch (currentState)
@@ -561,6 +600,8 @@ public class SharkAI : MonoBehaviour
                 }
                 break;
         }
+
+        OnStateChanged?.Invoke(previousState, currentState);
     }
 
     private void ActivateShark()
@@ -669,7 +710,59 @@ public class SharkAI : MonoBehaviour
     {
         if (sharkAnimator == null) return;
         float animSpeed = (currentState == SharkState.Patrol) ? patrolAnimSpeed : chaseAnimSpeed;
-        sharkAnimator.SetFloat(SwimSpeedHash, animSpeed);
+        sharkAnimator.SetFloat(SwimSpeedHash, animSpeed, 0.25f, Time.deltaTime);
+    }
+
+    private void UpdateThreatDroneState()
+    {
+        bool shouldBeActive = isActive
+            && (currentState == SharkState.Chase || currentState == SharkState.Attack)
+            && playerTransform != null
+            && Vector3.Distance(ActiveMoveTransform.position, SharkPlayerSensor.GetPlayerCenter(playerTransform, playerCenterHeight)) <= threatDroneRadius;
+
+        SetThreatDroneActive(shouldBeActive);
+    }
+
+    private void SetThreatDroneActive(bool active)
+    {
+        if (isThreatDroneActive == active) return;
+        isThreatDroneActive = active;
+
+        if (threatDroneSource != null)
+        {
+            if (active)
+            {
+                if (threatDroneClip != null && threatDroneSource.clip == null)
+                {
+                    threatDroneSource.clip = threatDroneClip;
+                }
+                threatDroneSource.loop = true;
+                if (threatDroneSource.clip != null && !threatDroneSource.isPlaying)
+                {
+                    threatDroneSource.Play();
+                }
+            }
+            else if (threatDroneSource.isPlaying)
+            {
+                threatDroneSource.Stop();
+            }
+        }
+
+        OnThreatDroneActiveChanged?.Invoke(isThreatDroneActive);
+    }
+
+    private void PlayBiteCrunchAudio(Vector3 position)
+    {
+        if (biteCrunchClip == null) return;
+
+        if (sfxAudioSource != null)
+        {
+            sfxAudioSource.PlayOneShot(biteCrunchClip);
+        }
+        else
+        {
+            AudioSource.PlayClipAtPoint(biteCrunchClip, position);
+        }
     }
 
     #endregion
