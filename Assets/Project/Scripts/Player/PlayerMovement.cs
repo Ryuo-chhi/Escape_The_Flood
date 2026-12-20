@@ -76,6 +76,9 @@ namespace EscapeTheFlood.Player
         public event Action OnPlayerDrowned;
         public event Action OnPlayerDied;
 
+        // Event for AudioManager (jump takeoff sound)
+        public event Action OnJumped;
+
         // Getters
         public float Health => currentHealth;
         public float MaxHealth => maxHealth;
@@ -84,6 +87,7 @@ namespace EscapeTheFlood.Player
         public bool IsUnderwater => isUnderwater;
         public bool IsHeadSubmerged => isHeadSubmerged;
         public bool IsDead => isDead;
+        public bool IsGrounded => characterController != null && characterController.isGrounded;
 
         private CharacterController characterController;
         private Animator animator;
@@ -314,6 +318,7 @@ namespace EscapeTheFlood.Player
                 if (jumpPressed)
                 {
                     verticalVelocity.y = Mathf.Sqrt(2f * jumpHeight * -gravity);
+                    OnJumped?.Invoke();
                 }
             }
             else
