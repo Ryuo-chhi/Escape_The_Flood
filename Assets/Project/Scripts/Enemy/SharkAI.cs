@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.Serialization;
 using EscapeTheFlood.Water;
@@ -6,9 +7,9 @@ using EscapeTheFlood.Enemy;
 /// <summary>
 /// Shark AI orchestrator featuring 3-layer anti-clipping &amp; obstacle avoidance,
 /// fish-like XZ steering, depth lerping, player detection, chase &amp; bite lunge passes,
-/// and procedural tail wave / Shader Graph coupling.
+/// and Animator-driven swim and bite animations.
 /// Delegates rig setup, water navigation, obstacle avoidance, locomotion, player sensing,
-/// tail animation, and diagnostics to focused modules under <see cref="EscapeTheFlood.Enemy"/>.
+/// and diagnostics to focused modules under <see cref="EscapeTheFlood.Enemy"/>.
 /// </summary>
 public class SharkAI : MonoBehaviour
 {
@@ -195,21 +196,21 @@ public class SharkAI : MonoBehaviour
     [Tooltip("Child transform containing the shark mesh (e.g. SharkV1). Auto-assigned if empty.")]
     [SerializeField] private Transform sharkModel;
 
+    [Tooltip("Primary Renderer on the shark mesh (used for dimensions and visibility). Auto-located in children if unassigned.")]
+    [SerializeField] private Renderer sharkRenderer;
+
     [Tooltip("Initial local rotation of sharkModel to preserve (e.g. Y = 90 for meshes modeled facing +X).")]
     [SerializeField] private Vector3 modelRotationOffset = Vector3.zero;
 
-    [Header("Tail Swimming Wave")]
-    [Tooltip("If true, drives CPU procedural tail swinging (SharkTailWave). If false, uses Shader Graph.")]
-    [SerializeField] private bool useCpuTailWave = true;
+    [Header("Animation")]
+    [Tooltip("Animator component on the rigged shark model. Auto-located in children if unassigned.")]
+    [SerializeField] private Animator sharkAnimator;
 
-    [Tooltip("CPU procedural tail wave component. Auto-located or auto-added at runtime if missing.")]
-    [SerializeField] private SharkTailWave tailWave;
+    [Tooltip("Animator SwimSpeed multiplier during Patrol.")]
+    [SerializeField] private float patrolAnimSpeed = 1.0f;
 
-    [Tooltip("Tail wave oscillation speed at normal patrol speed.")]
-    [SerializeField] private float idleWaveSpeed = 6.0f;
-
-    [Tooltip("Tail wave oscillation speed at chase speed.")]
-    [SerializeField] private float maxWaveSpeed = 10.0f;
+    [Tooltip("Animator SwimSpeed multiplier during Chase and Attack.")]
+    [SerializeField] private float chaseAnimSpeed = 1.6f;
 
     [Header("Banking")]
     [FormerlySerializedAs("maxBankAngle")]
@@ -219,24 +220,32 @@ public class SharkAI : MonoBehaviour
     [Tooltip("Smooth damp time for banking roll.")]
     [SerializeField] private float bankSmoothTime = 0.25f;
 
-    [Header("Shader Graph Coupling (Optional)")]
-    [Tooltip("Renderer using SharkSwimShader. If unassigned, automatically found in children.")]
-    [SerializeField] private Renderer sharkRenderer;
-
-    [Tooltip("Tail sway amplitude at patrol speed.")]
-    [SerializeField] private float idleAmplitude = 0.12f;
-
-    [Tooltip("Tail sway amplitude at max speed.")]
-    [SerializeField] private float maxAmplitude = 0.26f;
-
-    [Tooltip("Smooth damp time for the _Turn shader property.")]
+    [Tooltip("Smooth damp time for normalized turning rate used by banking.")]
     [SerializeField] private float turnSmoothTime = 0.15f;
+
+    [Header("Audio Hooks (Optional)")]
+    [Tooltip("Distance within which the Underwater Threat Drone activates while the shark is chasing/attacking (GDD: 8m).")]
+    [SerializeField] private float threatDroneRadius = 8.0f;
+
+    [Tooltip("Optional looping AudioSource for the Underwater Threat Drone.")]
+    [SerializeField] private AudioSource threatDroneSource;
+
+    [Tooltip("Optional AudioClip for the Underwater Threat Drone.")]
+    [SerializeField] private AudioClip threatDroneClip;
+
+    [Tooltip("Optional AudioSource for one-shot shark SFX (e.g., bite crunch).")]
+    [SerializeField] private AudioSource sfxAudioSource;
+
+    [Tooltip("Optional AudioClip played when a bite attack lands on the player.")]
+    [SerializeField] private AudioClip biteCrunchClip;
+
+    private static readonly int SwimSpeedHash = Animator.StringToHash("SwimSpeed");
+    private static readonly int BiteHash = Animator.StringToHash("Bite");
 
     // Modular subsystems
     private readonly SharkRigSetup rigSetup = new SharkRigSetup();
     private readonly SharkWaterNavigator waterNavigator = new SharkWaterNavigator();
     private readonly SharkLocomotion locomotion = new SharkLocomotion();
-    private readonly SharkTailAnimator tailAnimator = new SharkTailAnimator();
 
     // Timers & state flags
     private float retargetTimer;
@@ -247,7 +256,18 @@ public class SharkAI : MonoBehaviour
     private float lostSightTimer;
     private float repositionTimer;
     private bool isActive;
+    private bool isThreatDroneActive;
 
+    /// <summary>Fired whenever the shark transitions between Patrol, Chase, and Attack (previousState, newState).</summary>
+    public event Action<SharkState, SharkState> OnStateChanged;
+
+    /// <summary>Fired when the Underwater Threat Drone should start (true) or stop (false) (Chase/Attack within threatDroneRadius).</summary>
+    public event Action<bool> OnThreatDroneActiveChanged;
+
+    /// <summary>Fired when a bite lunge connects with the player, passing the world impact position.</summary>
+    public event Action<Vector3> OnBiteHit;
+
+    public bool IsThreatDroneActive => isThreatDroneActive;
     public SharkState CurrentState => currentState;
     public Vector3 CurrentPatrolTarget => waterNavigator.CurrentPatrolTarget;
     public bool UseRandomWander
@@ -260,10 +280,10 @@ public class SharkAI : MonoBehaviour
 
     private void Awake()
     {
-        rigSetup.InitializeHierarchy(this, sharkModel, sharkRenderer, tailWave);
+        rigSetup.InitializeHierarchy(this, sharkModel, sharkRenderer, sharkAnimator);
         sharkModel = rigSetup.SharkModel;
         sharkRenderer = rigSetup.SharkRenderer;
-        tailWave = rigSetup.TailWave;
+        sharkAnimator = rigSetup.SharkAnimator;
 
         waterBody = SharkWaterNavigator.ResolveWaterBody(waterBody);
         obstacleLayerMask = SharkObstacleAvoidance.ResolveObstacleLayerMask(obstacleLayerMask, ActiveMoveTransform);
@@ -334,8 +354,13 @@ public class SharkAI : MonoBehaviour
             dt
         );
 
-        SharkTailGait gait = BuildTailGait();
-        tailAnimator.UpdateAnimation(gait, locomotion.CurrentTurn, useCpuTailWave, tailWave, sharkRenderer, dt);
+        UpdateAnimator();
+        UpdateThreatDroneState();
+    }
+
+    private void OnDisable()
+    {
+        SetThreatDroneActive(false);
     }
 
     #region State Machine
@@ -534,6 +559,10 @@ public class SharkAI : MonoBehaviour
             hasBittenThisLunge = true;
             Debug.Log($"<color=red><b>[SharkAI] Bite hit! -{attackDamage} HP</b></color>", this);
             playerTransform.SendMessage("TakeDamage", (float)attackDamage, SendMessageOptions.DontRequireReceiver);
+
+            Vector3 bitePos = SharkPlayerSensor.GetPlayerCenter(playerTransform, playerCenterHeight);
+            PlayBiteCrunchAudio(bitePos);
+            OnBiteHit?.Invoke(bitePos);
         }
 
         if (lungeTimer <= 0f)
@@ -546,6 +575,7 @@ public class SharkAI : MonoBehaviour
     private void SwitchState(SharkState newState)
     {
         if (currentState == newState) return;
+        SharkState previousState = currentState;
         currentState = newState;
 
         switch (currentState)
@@ -564,8 +594,14 @@ public class SharkAI : MonoBehaviour
                 lungeTimer = lungeDuration;
                 attackCooldownTimer = attackCooldown;
                 hasBittenThisLunge = false;
+                if (sharkAnimator != null)
+                {
+                    sharkAnimator.SetTrigger(BiteHash);
+                }
                 break;
         }
+
+        OnStateChanged?.Invoke(previousState, currentState);
     }
 
     private void ActivateShark()
@@ -670,23 +706,62 @@ public class SharkAI : MonoBehaviour
         );
     }
 
-    private SharkTailGait BuildTailGait()
+    private void UpdateAnimator()
     {
-        float turnBoost = 1.0f + Mathf.Abs(locomotion.CurrentTurn) * 0.35f;
-        float shaderFreq = (currentState == SharkState.Patrol ? idleWaveSpeed : maxWaveSpeed) * turnBoost;
-        float shaderSwimSpeed = (currentState == SharkState.Patrol) ? 0.5f : 1.0f;
-        float shaderAmp = (currentState == SharkState.Patrol ? idleAmplitude : maxAmplitude) * turnBoost;
+        if (sharkAnimator == null) return;
+        float animSpeed = (currentState == SharkState.Patrol) ? patrolAnimSpeed : chaseAnimSpeed;
+        sharkAnimator.SetFloat(SwimSpeedHash, animSpeed, 0.25f, Time.deltaTime);
+    }
 
-        switch (currentState)
+    private void UpdateThreatDroneState()
+    {
+        bool shouldBeActive = isActive
+            && (currentState == SharkState.Chase || currentState == SharkState.Attack)
+            && playerTransform != null
+            && Vector3.Distance(ActiveMoveTransform.position, SharkPlayerSensor.GetPlayerCenter(playerTransform, playerCenterHeight)) <= threatDroneRadius;
+
+        SetThreatDroneActive(shouldBeActive);
+    }
+
+    private void SetThreatDroneActive(bool active)
+    {
+        if (isThreatDroneActive == active) return;
+        isThreatDroneActive = active;
+
+        if (threatDroneSource != null)
         {
-            case SharkState.Attack:
-                return new SharkTailGait(1.4f, maxWaveSpeed * 1.25f, maxAmplitude * 1.2f, shaderFreq, shaderSwimSpeed, shaderAmp);
+            if (active)
+            {
+                if (threatDroneClip != null && threatDroneSource.clip == null)
+                {
+                    threatDroneSource.clip = threatDroneClip;
+                }
+                threatDroneSource.loop = true;
+                if (threatDroneSource.clip != null && !threatDroneSource.isPlaying)
+                {
+                    threatDroneSource.Play();
+                }
+            }
+            else if (threatDroneSource.isPlaying)
+            {
+                threatDroneSource.Stop();
+            }
+        }
 
-            case SharkState.Chase:
-                return new SharkTailGait(1.2f, maxWaveSpeed * turnBoost, maxAmplitude * turnBoost, shaderFreq, shaderSwimSpeed, shaderAmp);
+        OnThreatDroneActiveChanged?.Invoke(isThreatDroneActive);
+    }
 
-            default:
-                return new SharkTailGait(1.0f, idleWaveSpeed * turnBoost, idleAmplitude * turnBoost, shaderFreq, shaderSwimSpeed, shaderAmp);
+    private void PlayBiteCrunchAudio(Vector3 position)
+    {
+        if (biteCrunchClip == null) return;
+
+        if (sfxAudioSource != null)
+        {
+            sfxAudioSource.PlayOneShot(biteCrunchClip);
+        }
+        else
+        {
+            AudioSource.PlayClipAtPoint(biteCrunchClip, position);
         }
     }
 
@@ -712,7 +787,7 @@ public class SharkAI : MonoBehaviour
             playerTag,
             IsPlayerInWater(),
             waterBody,
-            tailWave
+            sharkAnimator
         );
     }
 
