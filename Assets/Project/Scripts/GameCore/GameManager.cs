@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
@@ -40,6 +41,9 @@ namespace EscapeTheFlood.GameCore
         public GameState State { get; private set; } = GameState.Playing;
         public float ElapsedTime { get; private set; }
 
+        /// <summary>Fired on Pause, Resume, GameOver and Victory (used by AudioManager).</summary>
+        public event Action<GameState> OnStateChanged;
+
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -49,6 +53,7 @@ namespace EscapeTheFlood.GameCore
             }
             Instance = this;
             Time.timeScale = 1f;
+            AudioListener.pause = false;
         }
 
         private void Start()
@@ -100,6 +105,7 @@ namespace EscapeTheFlood.GameCore
             Time.timeScale = 0f;
             SetPanel(pausePanel, true);
             ShowCursor(true);
+            OnStateChanged?.Invoke(State);
         }
 
         public void ResumeGame()
@@ -108,6 +114,7 @@ namespace EscapeTheFlood.GameCore
             State = GameState.Playing;
             Time.timeScale = 1f;
             SetPanel(pausePanel, false);
+            OnStateChanged?.Invoke(State);
         }
 
         public void TriggerGameOver(string reason)
@@ -117,6 +124,7 @@ namespace EscapeTheFlood.GameCore
             EndGame();
             SetPanel(gameOverPanel, true);
             if (gameOverReasonText != null) gameOverReasonText.text = reason;
+            OnStateChanged?.Invoke(State);
         }
 
         public void TriggerVictory()
@@ -126,11 +134,13 @@ namespace EscapeTheFlood.GameCore
             EndGame();
             SetPanel(victoryPanel, true);
             if (victoryTimeText != null) victoryTimeText.text = "Escaped in " + FormatTime(ElapsedTime);
+            OnStateChanged?.Invoke(State);
         }
 
         public void RestartLevel()
         {
             Time.timeScale = 1f;
+            AudioListener.pause = false;
             Scene scene = SceneManager.GetActiveScene();
 #if UNITY_EDITOR
             // Works in the Editor even if the scene is not in the Build Profile scene list.
@@ -145,6 +155,7 @@ namespace EscapeTheFlood.GameCore
         {
             ShowCursor(true);
             Time.timeScale = 1f;
+            AudioListener.pause = false;
             SceneManager.LoadScene(mainMenuSceneName);
         }
 
