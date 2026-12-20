@@ -288,6 +288,10 @@ Escape_The_Flood/
 | Alstra Infinite: Fish PolyPack | Free asset pack | Base for the `SharkV1` shark model |
 | `CartoonWater` and `SharkSwimShader` shader graphs | Original (Group 3) | Water surface and shark swim motion |
 | Menu and HUD UI, prefabs, materials | Original (Group 3) | UI and level setup |
-| Audio | To be added | Royalty-free or credited AI-generated clips, listed here when added |
+| [Helicopter Sounds](https://opengameart.org/content/helicopter-sounds) (`aquinn`) | OpenGameArt.org (CC0) | Rooftop 3D spatial helicopter rotor loop (`Helicopter_RotorLoop.mp3`) |
+| [Dark Ambience](https://opengameart.org/content/dark-ambience-0) (`SpringySpringo`) | OpenGameArt.org (CC0 / CC-BY 4.0) | Shark underwater threat drone loop (`Shark_ThreatDrone.mp3`) |
+| [Crunchy bite](https://opengameart.org/content/crunchy-bite) (`fvcalderan`) | OpenGameArt.org (CC0) | Shark bite crunch SFX (`Shark_BiteCrunch.ogg`) |
+| [Victory Fanfare Short](https://opengameart.org/content/victory-fanfare-short) (`cynicmusic`) | OpenGameArt.org (CC0) | Rooftop victory fanfare (`UI_VictoryFanfare.wav`) |
+| Remaining audio (storm, water, player, UI) | In progress (Member 1) | Royalty-free or credited clips to be listed here when added |
 
 All assets are free or original. The game has no real-money or chance-based mechanics.

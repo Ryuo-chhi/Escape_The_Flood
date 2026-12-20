@@ -35,11 +35,13 @@ public class WinTrigger : MonoBehaviour
     [SerializeField] private float rotorMaxDistance = 28f;
 
     [Range(0f, 1f)]
-    [SerializeField] private float rotorVolume = 0.7f;
+    [SerializeField] private float rotorVolume = 0.45f;
 
     [Header("State (View Only)")]
     [Tooltip("Tracks whether the win condition has already been triggered.")]
     [SerializeField] private bool hasWon = false;
+
+    private bool rotorPausedByGameState = false;
 
     /// <summary>
     /// Fired when the player enters the rooftop finish zone and triggers victory.
@@ -105,6 +107,47 @@ public class WinTrigger : MonoBehaviour
         }
     }
 
+    private void Update()
+    {
+        if (rotorAudioSource == null || GameManager.Instance == null) return;
+
+        GameState state = GameManager.Instance.State;
+        if (state == GameState.Paused)
+        {
+            if (rotorAudioSource.isPlaying)
+            {
+                rotorAudioSource.Pause();
+                rotorPausedByGameState = true;
+            }
+        }
+        else if (state == GameState.Playing)
+        {
+            if (rotorPausedByGameState)
+            {
+                rotorAudioSource.UnPause();
+                rotorPausedByGameState = false;
+            }
+        }
+        else
+        {
+            StopHelicopterRotorAudio();
+        }
+    }
+
+    private void OnDisable()
+    {
+        StopHelicopterRotorAudio();
+    }
+
+    private void StopHelicopterRotorAudio()
+    {
+        rotorPausedByGameState = false;
+        if (rotorAudioSource != null && rotorAudioSource.isPlaying)
+        {
+            rotorAudioSource.Stop();
+        }
+    }
+
     /// <summary>
     /// 1. Detects when an object enters this trigger volume.
     /// </summary>
@@ -139,6 +182,7 @@ public class WinTrigger : MonoBehaviour
         Debug.Log("[WinTrigger] Player reached the rooftop finish zone! Victory triggered.");
 
         OnVictoryTriggered?.Invoke();
+        StopHelicopterRotorAudio();
         PlayVictoryAudio();
 
         if (GameManager.Instance != null)

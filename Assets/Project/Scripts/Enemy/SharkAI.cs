@@ -227,7 +227,7 @@ public class SharkAI : MonoBehaviour
     [Tooltip("Distance within which the Underwater Threat Drone activates while the shark is chasing/attacking (GDD: 8m).")]
     [SerializeField] private float threatDroneRadius = 8.0f;
 
-    [Tooltip("Optional looping AudioSource for the Underwater Threat Drone.")]
+    [Tooltip("Optional looping AudioSource for the Underwater Threat Drone. Auto-created if threatDroneClip is assigned without a source.")]
     [SerializeField] private AudioSource threatDroneSource;
 
     [Tooltip("Optional AudioClip for the Underwater Threat Drone.")]
@@ -716,6 +716,7 @@ public class SharkAI : MonoBehaviour
     private void UpdateThreatDroneState()
     {
         bool shouldBeActive = isActive
+            && Time.timeScale > 0f
             && (currentState == SharkState.Chase || currentState == SharkState.Attack)
             && playerTransform != null
             && Vector3.Distance(ActiveMoveTransform.position, SharkPlayerSensor.GetPlayerCenter(playerTransform, playerCenterHeight)) <= threatDroneRadius;
@@ -727,6 +728,15 @@ public class SharkAI : MonoBehaviour
     {
         if (isThreatDroneActive == active) return;
         isThreatDroneActive = active;
+
+        if (active && threatDroneSource == null && threatDroneClip != null)
+        {
+            threatDroneSource = gameObject.AddComponent<AudioSource>();
+            threatDroneSource.playOnAwake = false;
+            threatDroneSource.loop = true;
+            threatDroneSource.spatialBlend = 0f;
+            threatDroneSource.volume = 0.65f;
+        }
 
         if (threatDroneSource != null)
         {
