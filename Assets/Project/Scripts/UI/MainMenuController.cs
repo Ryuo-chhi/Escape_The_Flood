@@ -39,7 +39,6 @@ namespace EscapeTheFlood.UI
             Time.timeScale = 1f;
 
             // Ensure default clean state: main buttons visible, modals closed
-            ShowMainMenu();
         }
 
         #region Public Button Actions

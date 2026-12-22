@@ -89,7 +89,7 @@ From the course brief. ✅ = already OK, ⚠️ = needs work (section shows wher
 | Shark / rotor / victory **sound slots** | Chhunhour | ✅ Code done | Slots exist in `SharkAI` and `WinTrigger`, but **no sound files** are assigned yet |
 | Presentation slides (HTML) | Saoly | 🔄 Draft | `docs/presentations/final_project_presentation.html` |
 | Dynamic platforms, lighting, materials | David | ⚠️ **Not merged** | On branch `origin/building`, in `TestingBuilding.unity` only. **None of it is in `Main.unity` yet.** |
-| **AudioManager + all sound files** | Sokthearith (+ everyone finds sounds) | ❌ **Not started** | No `Scripts/Audio/` folder, **zero** audio files in the project |
+| **AudioManager + all sound files** | Sokthearith (+ everyone finds sounds) | 🔄 In progress | Click, game over and menu music done. Still needs the sounds from David and Saoly (section 7.4) |
 | Occlusion culling | Sokthearith | ❌ Not baked | README says "Planned". Easy bonus (section 6). |
 | Standalone build | Sokthearith | ❌ Old | `Build.zip` (86 MB, in Git LFS) is from Dec 2 |
 | Demo video (2–3 min) | Chhunhour | ❌ Old | Only the midterm YouTube video and a Nov 18 recording |
@@ -129,18 +129,19 @@ From the course brief. ✅ = already OK, ⚠️ = needs work (section shows wher
 ### 6.1 Kheng Sokthearith — Leader, Game Core & Integration
 
 **Before starting**
-- [ ] Your local branch `feat/player-animations` is already merged (PR #22). Deal with the uncommitted changes in `Packages/manifest.json` / `packages-lock.json` (commit them if they're needed, otherwise `git restore` them).
-- [ ] `git checkout main && git pull && git checkout -b feat/audio-manager`
+- [x] Your local branch `feat/player-animations` is already merged (PR #22). Deal with the uncommitted changes in `Packages/manifest.json` / `packages-lock.json` (commit them if they're needed, otherwise `git restore` them).
+- [x] `git checkout main && git pull && git checkout -b feat/audio-manager`
 
 **AudioManager** (full design in section 7)
-- [ ] Create folders `Assets/Project/Audio/Ambient`, `Audio/SFX`, `Audio/Music` and `Assets/Project/Scripts/Audio/`.
-- [ ] Write `AudioManager.cs` (section 7.2).
-- [ ] Add small hooks you own:
+- [x] Create folders `Assets/Project/Audio/Ambient`, `Audio/SFX`, `Audio/Music` and `Assets/Project/Scripts/Audio/`.
+- [x] Write `AudioManager.cs` (section 7.2).
+- [x] Add small hooks you own:
   - `PlayerMovement`: `public bool IsGrounded`, `public event Action OnJumped`.
   - `GameManager`: `public event Action<GameState> OnStateChanged` (fire it in Pause, Resume, GameOver, Victory).
-- [ ] Put an `AudioManager` GameObject into `Main.unity`, drag in all the sound files.
-- [ ] Assign the button-click sound on `MainMenuController` in `GameMenu.unity`.
-- [ ] Optional: quiet menu music in `GameMenu.unity` (the course brief lists "music style" in the audio section).
+- [x] Put an `AudioManager` GameObject into the game level (now `Main_Parkour.unity`), with the click and game over sounds.
+- [ ] Drag in the storm, flood, splash, swim, heartbeat, gasp, footstep and jump sounds when David and Saoly send them.
+- [x] Assign the button-click sound on `MainMenuController` in `GameMenu.unity`.
+- [x] Optional: quiet menu music in `GameMenu.unity` (the course brief lists "music style" in the audio section).
 - **Done when:** you can hear the storm on start, splashes in and out of water, the heartbeat when breath is low, the shark drone on chase, the rotor on the roof, and the game-over and victory sounds. Pause makes the game quiet.
 
 **Integration**
@@ -256,7 +257,7 @@ Some scripts already play their own sounds. **The AudioManager won't play these 
 | Shark bite crunch | `SharkAI` (own slot) | ✅ Done (`Shark_BiteCrunch.ogg`) |
 | Helicopter rotor (3D, on roof) | `WinTrigger` (own slot) | Optional slot ready (skipped for now) |
 | Victory fanfare | `WinTrigger` (own slot) | ✅ Done (`UI_VictoryFanfare.wav`) |
-| Menu button click | `MainMenuController` (own slot) | Code done, needs file |
+| Menu button click | `MainMenuController` (own slot) | ✅ Done (`ui_click.wav`) |
 
 **The AudioManager plays everything else:**
 
@@ -319,6 +320,9 @@ Existing credits in README: LowPolyInteriorsFree, Male3, Fish PolyPack, our own 
 | `Shark_ThreatDrone.mp3` | https://pixabay.com/sound-effects/sfx-custom-version-of-jaws-theme-cinematic-sound-effect-461780/ (`fronbondi_skegs`) | Pixabay Content License | Chhunhour |
 | `Shark_BiteCrunch.ogg` | https://opengameart.org/content/crunchy-bite (`fvcalderan`) | CC0 | Chhunhour |
 | `UI_VictoryFanfare.wav` | https://opengameart.org/content/victory-fanfare-short (`cynicmusic`) | CC0 | Chhunhour |
+| `ui_click.wav` | https://opengameart.org/content/click (`qubodup`) | CC0 | Sokthearith |
+| `sfx_gameover.ogg` | https://opengameart.org/content/game-over-8 (`Umplix`) | CC0 | Sokthearith |
+| `music_menu_loop.ogg` | https://opengameart.org/content/main-menu-0 (`hothxcc`) | CC0 | Sokthearith |
 | | | | |
 
 ---
