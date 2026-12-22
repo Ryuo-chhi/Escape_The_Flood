@@ -569,6 +569,84 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!1 &480146804
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 480146806}
+  - component: {fileID: 480146805}
+  m_Layer: 0
+  m_Name: MenuMusic
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &480146805
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 480146804}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3b69c636b3012e3099b3cb08292d99c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EscapeTheFlood.Audio.AudioManager
+  ambienceLoop: {fileID: 8300000, guid: ba6e2bb13845846e0a8172457a2de936, type: 3}
+  ambienceVolume: 0.4
+  thunderClips: []
+  thunderVolume: 0.8
+  thunderInterval: {x: 15, y: 40}
+  floodLoop: {fileID: 0}
+  floodVolume: 0.7
+  floodHearingRange: 12
+  floodMinFactor: 0.2
+  muffleCutoffUnderwater: 800
+  muffleCutoffAboveWater: 22000
+  muffleFadeSpeed: 60000
+  splashIn: {fileID: 0}
+  splashOut: {fileID: 0}
+  splashVolume: 0.9
+  footstepClips: []
+  footstepVolume: 0.5
+  footstepInterval: 0.35
+  jumpClip: {fileID: 0}
+  jumpVolume: 0.7
+  swimStrokeClips: []
+  swimVolume: 0.6
+  swimStrokeInterval: 0.6
+  movingSpeedThreshold: 0.5
+  heartbeatLoop: {fileID: 0}
+  heartbeatVolume: 0.9
+  surfaceGasp: {fileID: 0}
+  gaspVolume: 0.9
+  gaspBreathThreshold: 0.35
+  gameOverClip: {fileID: 8300000, guid: 78e2a2aa5be94a83bab7ddcb2d8f6162, type: 3}
+  gameOverVolume: 1
+  endScreenDuck: 0.3
+  uiClick: {fileID: 8300000, guid: 6340bfff5365e359c8a3582c5a94ae52, type: 3}
+  uiVolume: 0.8
+--- !u!4 &480146806
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 480146804}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 26.17615, y: -0, z: -0.21363}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &579439592
 GameObject:
   m_ObjectHideFlags: 0
@@ -891,6 +969,7 @@ GameObject:
   m_Component:
   - component: {fileID: 639199276}
   - component: {fileID: 639199277}
+  - component: {fileID: 639199278}
   m_Layer: 0
   m_Name: MenuRoot
   m_TagString: Untagged
@@ -938,8 +1017,105 @@ MonoBehaviour:
   mainButtonsPanel: {fileID: 1541082065}
   howToPlayPanel: {fileID: 448198193}
   creditsPanel: {fileID: 1907002713}
-  uiAudioSource: {fileID: 0}
-  buttonClickSound: {fileID: 0}
+  uiAudioSource: {fileID: 639199278}
+  buttonClickSound: {fileID: 8300000, guid: 6340bfff5365e359c8a3582c5a94ae52, type: 3}
+--- !u!82 &639199278
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 639199275}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &734714527
 GameObject:
   m_ObjectHideFlags: 0
@@ -2828,7 +3004,9 @@ MonoBehaviour:
     are rising rapidly!\nAscend vertically from room to room, jumping across floating
     and crumbling furniture\nto reach the rescue helicopter waiting on the rooftop.\n\nCONTROLS:\n\u2022
     W / A / S / D  or  Left Stick : Move & Swim\n\u2022 Spacebar  or  Gamepad A :
-    Jump & Ascend in Water\n\u2022 Left Shift  or  Left Stick Click : Sprint\n\u2022 Red boards crumble, blue boards move\n\nHAZARDS:\n\u2022 Big Falls: Dropping to the floor below costs health\n\u2022 Breath Meter: Keep your oxygen above
+    Jump & Ascend in Water\n\u2022 Left Shift  or  Left Stick Click : Sprint\n\u2022
+    Red boards crumble, blue boards move\n\nHAZARDS:\n\u2022 Big Falls: Dropping
+    to the floor below costs health\n\u2022 Breath Meter: Keep your oxygen above
     0% when submerged underwater.\n\u2022 Shark Threat: Watch out for patrolling
     sharks in flooded hallways!"
 --- !u!222 &2118561088
@@ -2847,3 +3025,4 @@ SceneRoots:
   - {fileID: 1280407195}
   - {fileID: 473857241}
   - {fileID: 612820134}
+  - {fileID: 480146806}

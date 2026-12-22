@@ -291,6 +291,9 @@ Escape_The_Flood/
 | [Custom Version of Jaws Theme Cinematic SFX](https://pixabay.com/sound-effects/sfx-custom-version-of-jaws-theme-cinematic-sound-effect-461780/) (`fronbondi_skegs`) | Pixabay (Pixabay Content License) | Shark chase tension/pursuit audio (`Shark_ThreatDrone.mp3`) |
 | [Crunchy bite](https://opengameart.org/content/crunchy-bite) (`fvcalderan`) | OpenGameArt.org (CC0) | Shark bite crunch SFX (`Shark_BiteCrunch.ogg`) |
 | [Victory Fanfare Short](https://opengameart.org/content/victory-fanfare-short) (`cynicmusic`) | OpenGameArt.org (CC0) | Rooftop victory fanfare (`UI_VictoryFanfare.wav`) |
-| Remaining audio (storm, water, player, UI) | In progress (Member 1) | Royalty-free or credited clips to be listed here when added |
+| [Click](https://opengameart.org/content/click) (`qubodup`) | OpenGameArt.org (CC0) | Button click (`ui_click.wav`) |
+| [Game Over](https://opengameart.org/content/game-over-8) (`Umplix`) | OpenGameArt.org (CC0) | Game over sound, trimmed (`sfx_gameover.ogg`) |
+| [Main Menu](https://opengameart.org/content/main-menu-0) (`hothxcc`) | OpenGameArt.org (CC0) | Menu music, trimmed (`music_menu_loop.ogg`) |
+| Remaining audio (storm, water, player) | In progress | Royalty-free or credited clips to be listed here when added |
 
 All assets are free or original. The game has no real-money or chance-based mechanics.
