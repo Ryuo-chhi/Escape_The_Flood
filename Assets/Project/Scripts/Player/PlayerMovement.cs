@@ -9,7 +9,7 @@ namespace EscapeTheFlood.Player
 {
     /// <summary>
     /// PlayerMovement: Third-person movement, swimming physics, procedural swimming animation, health & breath.
-    /// Supports Unity's New Input System (WASD / Left Stick / Space jump & swim).
+    /// Supports Unity's New Input System (WASD / Left Stick / Space jump & swim / Left Shift sprint).
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     [DisallowMultipleComponent]
@@ -21,6 +21,9 @@ namespace EscapeTheFlood.Player
         [Tooltip("Horizontal walking/running speed on dry ground.")]
         [SerializeField] private float moveSpeed = 6.5f;
 
+        [Tooltip("Speed multiplier while holding Left Shift / Left Stick click on land.")]
+        [SerializeField] private float sprintMultiplier = 1.3f;
+
         [Tooltip("How quickly the character turns to face movement direction (degrees per second).")]
         [SerializeField] private float rotationSpeed = 720f;
 
@@ -29,6 +32,19 @@ namespace EscapeTheFlood.Player
 
         [Tooltip("Downward gravitational acceleration on land.")]
         [SerializeField] private float gravity = -18f;
+
+        [Tooltip("Seconds after walking off an edge in which a jump still counts.")]
+        [SerializeField] private float coyoteTime = 0.12f;
+
+        [Tooltip("Seconds a jump press is remembered before landing.")]
+        [SerializeField] private float jumpBufferTime = 0.12f;
+
+        [Header("Fall Damage")]
+        [Tooltip("Falling at least this far (about one floor) hurts. Landing in water does not.")]
+        [SerializeField] private float fallDamageHeight = 7.5f;
+
+        [Tooltip("Health lost from a big fall.")]
+        [SerializeField] private float fallDamage = 20f;
 
         [Header("Swimming Settings")]
         [Tooltip("Horizontal movement speed while swimming.")]
@@ -96,6 +112,10 @@ namespace EscapeTheFlood.Player
         private bool isHeadSubmerged = false;
         private bool isDead = false;
         private float currentWaterSurfaceY = 0f;
+        private float coyoteTimer = 0f;
+        private float jumpBufferTimer = 0f;
+        private bool isSprinting = false;
+        private float fallStartY = 0f;
 
         // Procedural Swim Animation States
         private float currentYaw = 0f;
@@ -126,6 +146,7 @@ namespace EscapeTheFlood.Player
             currentYaw = transform.eulerAngles.y;
             currentHealth = maxHealth;
             currentBreath = maxBreath;
+            fallStartY = transform.position.y;
         }
 
         private void Start()
@@ -154,6 +175,8 @@ namespace EscapeTheFlood.Player
             Vector2 moveInput = ReadInputVector();
             bool jumpOrAscend = ReadJumpInput();
             bool diveDown = ReadDiveInput();
+            isSprinting = !isUnderwater && ReadSprintInput();
+            jumpBufferTimer = ReadJumpPressed() ? jumpBufferTime : jumpBufferTimer - Time.deltaTime;
 
             // 3. Update Physics & Procedural Swim Animation
             if (isUnderwater)
@@ -223,6 +246,8 @@ namespace EscapeTheFlood.Player
             {
                 // Reset vertical fall momentum when diving into water
                 verticalVelocity.y = Mathf.Clamp(verticalVelocity.y, -2f, 1f);
+                coyoteTimer = 0f;
+                jumpBufferTimer = 0f;
             }
 
             if (HasActiveAnimator)
@@ -314,22 +339,52 @@ namespace EscapeTheFlood.Player
                 {
                     verticalVelocity.y = -5f;
                 }
-
-                if (jumpPressed)
-                {
-                    verticalVelocity.y = Mathf.Sqrt(2f * jumpHeight * -gravity);
-                    OnJumped?.Invoke();
-                }
+                coyoteTimer = coyoteTime;
             }
             else
             {
+                // Just walked off an edge: start falling from zero, not from the grounded stick force
+                if (coyoteTimer == coyoteTime && verticalVelocity.y < 0f) verticalVelocity.y = 0f;
+
                 // Continuous in-air gravity
                 verticalVelocity.y += gravity * Time.deltaTime;
+                coyoteTimer -= Time.deltaTime;
+            }
+
+            // Jump from the ground (held or buffered press), or just after leaving an edge (fresh press only)
+            bool grounded = characterController.isGrounded;
+            if ((grounded && (jumpPressed || jumpBufferTimer > 0f)) || (!grounded && coyoteTimer > 0f && jumpBufferTimer > 0f))
+            {
+                verticalVelocity.y = Mathf.Sqrt(2f * jumpHeight * -gravity);
+                coyoteTimer = 0f;
+                jumpBufferTimer = 0f;
+                OnJumped?.Invoke();
             }
 
             // Combined single Move call to eliminate collision sweep jitter
-            Vector3 finalMove = (targetDirection * moveSpeed) + verticalVelocity;
-            characterController.Move(finalMove * Time.deltaTime);
+            float speed = isSprinting ? moveSpeed * sprintMultiplier : moveSpeed;
+            Vector3 finalMove = (targetDirection * speed) + verticalVelocity;
+            CollisionFlags hit = characterController.Move(finalMove * Time.deltaTime);
+
+            // Bumped a ceiling: fall right away instead of hanging under it
+            if ((hit & CollisionFlags.Above) != 0 && verticalVelocity.y > 0f) verticalVelocity.y = 0f;
+
+            CheckFallDamage();
+        }
+
+        private void CheckFallDamage()
+        {
+            float y = transform.position.y;
+
+            if (!characterController.isGrounded)
+            {
+                // Remember the highest point of the jump or fall
+                fallStartY = Mathf.Max(fallStartY, y);
+                return;
+            }
+
+            if (fallStartY - y >= fallDamageHeight) TakeDamage(fallDamage);
+            fallStartY = y;
         }
 
         private void UpdateUnderwaterMovement(Vector2 input, bool ascend, bool descend)
@@ -393,6 +448,9 @@ namespace EscapeTheFlood.Player
             // Combined single Move call in water
             Vector3 finalMove = (targetDirection * swimSpeed) + verticalVelocity;
             characterController.Move(finalMove * Time.deltaTime);
+
+            // Water breaks the fall
+            fallStartY = transform.position.y;
         }
 
         private Vector3 CalculateCameraRelativeDirection(Vector2 input)
@@ -460,6 +518,26 @@ namespace EscapeTheFlood.Player
 #endif
         }
 
+        private bool ReadJumpPressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            return (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame) ||
+                   (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame);
+#else
+            return Input.GetButtonDown("Jump");
+#endif
+        }
+
+        private bool ReadSprintInput()
+        {
+#if ENABLE_INPUT_SYSTEM
+            return (Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed) ||
+                   (Gamepad.current != null && Gamepad.current.leftStickButton.isPressed);
+#else
+            return Input.GetKey(KeyCode.LeftShift);
+#endif
+        }
+
         private bool ReadDiveInput()
         {
 #if ENABLE_INPUT_SYSTEM
@@ -477,7 +555,7 @@ namespace EscapeTheFlood.Player
         private void UpdateAnimator(Vector2 input)
         {
             if (!HasActiveAnimator) return;
-            animator.SetFloat(SpeedHash, input.magnitude * (isUnderwater ? swimSpeed : moveSpeed));
+            animator.SetFloat(SpeedHash, input.magnitude * (isUnderwater ? swimSpeed : isSprinting ? moveSpeed * sprintMultiplier : moveSpeed));
             animator.SetBool(IsGroundedHash, isUnderwater || characterController.isGrounded);
         }
 

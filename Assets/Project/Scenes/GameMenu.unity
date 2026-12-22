@@ -934,7 +934,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aedbcca30cadfea089831cbc5a045336, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EscapeTheFlood.UI.MainMenuController
-  gameplaySceneName: Main
+  gameplaySceneName: Main_Parkour
   mainButtonsPanel: {fileID: 1541082065}
   howToPlayPanel: {fileID: 448198193}
   creditsPanel: {fileID: 1907002713}
@@ -2828,7 +2828,7 @@ MonoBehaviour:
     are rising rapidly!\nAscend vertically from room to room, jumping across floating
     and crumbling furniture\nto reach the rescue helicopter waiting on the rooftop.\n\nCONTROLS:\n\u2022
     W / A / S / D  or  Left Stick : Move & Swim\n\u2022 Spacebar  or  Gamepad A :
-    Jump & Ascend in Water\n\nHAZARDS:\n\u2022 Breath Meter: Keep your oxygen above
+    Jump & Ascend in Water\n\u2022 Left Shift  or  Left Stick Click : Sprint\n\u2022 Red boards crumble, blue boards move\n\nHAZARDS:\n\u2022 Big Falls: Dropping to the floor below costs health\n\u2022 Breath Meter: Keep your oxygen above
     0% when submerged underwater.\n\u2022 Shark Threat: Watch out for patrolling
     sharks in flooded hallways!"
 --- !u!222 &2118561088
