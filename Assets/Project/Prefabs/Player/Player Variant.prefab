@@ -110,13 +110,13 @@ CharacterController:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Height: 1.8
-  m_Radius: 0.3
+  m_Height: 1.16
+  m_Radius: 0.25
   m_SlopeLimit: 45
   m_StepOffset: 0.3
-  m_SkinWidth: 0.08
+  m_SkinWidth: 0.025
   m_MinMoveDistance: 0.001
-  m_Center: {x: 0, y: 0.9, z: 0}
+  m_Center: {x: 0, y: 0.58, z: 0}
 --- !u!114 &2991531150872398847
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -130,14 +130,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EscapeTheFlood.Player.PlayerMovement
   moveSpeed: 6.5
+  sprintMultiplier: 1.3
   rotationSpeed: 720
   jumpHeight: 2.8
   gravity: -18
+  coyoteTime: 0.12
+  jumpBufferTime: 0.12
+  fallDamageHeight: 7.5
+  fallDamage: 20
   swimSpeed: 5
   swimAscendSpeed: 4.5
   swimDescendSpeed: 3.5
   swimTriggerDepth: 0.3
-  headHeightOffset: 1.4
+  headHeightOffset: 1
   swimForwardTilt: 0
   maxHealth: 100
   currentHealth: 100
