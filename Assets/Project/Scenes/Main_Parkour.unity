@@ -28219,14 +28219,18 @@ MonoBehaviour:
   muffleCutoffUnderwater: 800
   muffleCutoffAboveWater: 22000
   muffleFadeSpeed: 60000
-  splashIn: {fileID: 0}
-  splashOut: {fileID: 0}
+  splashIn: {fileID: 8300000, guid: f3342b087a44467a9f690acfef527ef3, type: 3}
+  splashOut: {fileID: 8300000, guid: ab3ad31104f04e6a983ac5906059877d, type: 3}
   splashVolume: 0.9
-  footstepClips: []
+  footstepClips:
+  - {fileID: 8300000, guid: 127cfe25cc12e494cb5ede4f7f902a19, type: 3}
+  - {fileID: 8300000, guid: f541dd87705bacd4599239a600db5c1d, type: 3}
+  - {fileID: 8300000, guid: d29e4e13e8db1f740bc3b6687a29a028, type: 3}
+  - {fileID: 8300000, guid: 2c7e405a666b01a41949c44a6546812b, type: 3}
   footstepVolume: 0.5
   footstepInterval: 0.35
-  jumpClip: {fileID: 0}
-  jumpVolume: 0.7
+  jumpClip: {fileID: 8300000, guid: 42b1c0e5a7e4c5c46993040e2ca07d04, type: 3}
+  jumpVolume: 0.85
   swimStrokeClips: []
   swimVolume: 0.6
   swimStrokeInterval: 0.6
