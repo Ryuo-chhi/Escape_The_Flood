@@ -89,7 +89,7 @@ From the course brief. ✅ = already OK, ⚠️ = needs work (section shows wher
 | Shark / rotor / victory **sound slots** | Chhunhour | ✅ Code done | Slots exist in `SharkAI` and `WinTrigger`, but **no sound files** are assigned yet |
 | Presentation slides (HTML) | Saoly | 🔄 Draft | `docs/presentations/final_project_presentation.html` |
 | Dynamic platforms, lighting, materials | David | ⚠️ **Not merged** | On branch `origin/building`, in `TestingBuilding.unity` only. **None of it is in `Main.unity` yet.** |
-| **AudioManager + all sound files** | Sokthearith (+ everyone finds sounds) | 🔄 In progress | Click, game over and menu music done. Still needs the sounds from David and Saoly (section 7.4) |
+| **AudioManager + all sound files** | Sokthearith (+ everyone finds sounds) | 🔄 In progress | Click, game over, menu music, and all water/storm/breath sounds done. Still needs footsteps + jump from David (section 7.4) |
 | Occlusion culling | Sokthearith | ❌ Not baked | README says "Planned". Easy bonus (section 6). |
 | Standalone build | Sokthearith | ❌ Old | `Build.zip` (86 MB, in Git LFS) is from Dec 2 |
 | Demo video (2–3 min) | Chhunhour | ❌ Old | Only the midterm YouTube video and a Nov 18 recording |
@@ -188,7 +188,7 @@ Your work on `origin/building` (split-room course, `FloatingPlatform`, `Crumblin
 **Game**
 - [ ] After David's level is in `Main.unity`, **re-tune flood rise speed** for the 3 zones (the game should be hard but finishable in ~3–5 min).
 - [ ] Check underwater tint, low-breath vignette and splash/bubbles still work in the **built** game, not just the editor.
-- [ ] Find sounds: **storm rain loop, thunder, flood rushing loop, splash in, splash out, swim stroke, heartbeat loop, gasp**.
+- [x] Find sounds: **storm rain loop, thunder, flood rushing loop, splash in, splash out, swim stroke, heartbeat loop, gasp** (all CC0 from OpenGameArt, wired into `AudioManager` in `Main_Parkour.unity`).
 
 **Docs (Project File 5% + honesty with the committee)**
 
@@ -323,6 +323,11 @@ Existing credits in README: LowPolyInteriorsFree, Male3, Fish PolyPack, our own 
 | `ui_click.wav` | https://opengameart.org/content/click (`qubodup`) | CC0 | Sokthearith |
 | `sfx_gameover.ogg` | https://opengameart.org/content/game-over-8 (`Umplix`) | CC0 | Sokthearith |
 | `music_menu_loop.ogg` | https://opengameart.org/content/main-menu-0 (`hothxcc`) | CC0 | Sokthearith |
+| `amb_storm_loop.ogg` | https://opengameart.org/content/rain-loopable (`Snabisch`) | CC0 | Saoly |
+| `sfx_thunder.ogg` | https://opengameart.org/content/rain-long-thunder (`WuxiaScrub`) | CC0 | Saoly |
+| `amb_flood_loop.ogg`, `sfx_splash_in.ogg`, `sfx_splash_out.ogg`, `sfx_swim_01.ogg` | https://opengameart.org/content/40-cc0-water-splash-slime-sfx (`rubberduck`) | CC0 | Saoly |
+| `sfx_heartbeat_loop.wav` | https://opengameart.org/content/heartbeat-sounds (`bart`) | CC0 | Saoly |
+| `sfx_gasp.ogg` | https://opengameart.org/content/breathing-tired (`mikeask`) | CC0 | Saoly |
 | | | | |
 
 ---

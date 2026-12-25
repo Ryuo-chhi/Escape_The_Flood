@@ -28207,33 +28207,35 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f3b69c636b3012e3099b3cb08292d99c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EscapeTheFlood.Audio.AudioManager
-  ambienceLoop: {fileID: 0}
+  ambienceLoop: {fileID: 8300000, guid: 11f35432cf4989e4fbe048dfc5b6d940, type: 3}
   ambienceVolume: 0.6
-  thunderClips: []
+  thunderClips:
+  - {fileID: 8300000, guid: 783532f875c1739909f691cde3c08d93, type: 3}
   thunderVolume: 0.8
   thunderInterval: {x: 15, y: 40}
-  floodLoop: {fileID: 0}
+  floodLoop: {fileID: 8300000, guid: d83d3c27a9fcccb0cac5a41e9c2d67f4, type: 3}
   floodVolume: 0.7
   floodHearingRange: 12
   floodMinFactor: 0.2
   muffleCutoffUnderwater: 800
   muffleCutoffAboveWater: 22000
   muffleFadeSpeed: 60000
-  splashIn: {fileID: 0}
-  splashOut: {fileID: 0}
+  splashIn: {fileID: 8300000, guid: 69c3dfbeb7e9c789d93ba5f88320b138, type: 3}
+  splashOut: {fileID: 8300000, guid: 14780018c5e53fdf4aad967a3f6083cf, type: 3}
   splashVolume: 0.9
   footstepClips: []
   footstepVolume: 0.5
   footstepInterval: 0.35
   jumpClip: {fileID: 0}
   jumpVolume: 0.7
-  swimStrokeClips: []
+  swimStrokeClips:
+  - {fileID: 8300000, guid: abca789786c11ee1aab56b7f134d58bc, type: 3}
   swimVolume: 0.6
   swimStrokeInterval: 0.6
   movingSpeedThreshold: 0.5
-  heartbeatLoop: {fileID: 0}
+  heartbeatLoop: {fileID: 8300000, guid: c8567ebefd5bc5696af38c65365f6eb3, type: 3}
   heartbeatVolume: 0.9
-  surfaceGasp: {fileID: 0}
+  surfaceGasp: {fileID: 8300000, guid: 9616a2e042b2f948ebc33b95f1b7b96b, type: 3}
   gaspVolume: 0.9
   gaspBreathThreshold: 0.35
   gameOverClip: {fileID: 8300000, guid: 78e2a2aa5be94a83bab7ddcb2d8f6162, type: 3}
