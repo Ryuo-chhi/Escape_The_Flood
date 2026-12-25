@@ -170,13 +170,13 @@ From the course brief. ✅ = already OK, ⚠️ = needs work (section shows wher
 
 Your work on `origin/building` (split-room course, `FloatingPlatform`, `CrumblingPlatform`, Stage 2 materials, lighting) is only in `TestingBuilding.unity`. **The real game uses `Main.unity`**, so right now players can't see it, and the "Design" grade (15%) depends a lot on it.
 
-- [ ] Decide with Sokthearith **today** which parts go into the final game. Suggestion: materials + lighting = yes. Floating/crumbling platforms = only if they're stable in a playtest (stretch goal). Whatever is left out goes to the "Future Improvement" slide.
-- [ ] Make a fresh branch from `main` (`feat/environment-final`) and bring only the needed files across. Don't merge the whole `building` branch: it has old test commits and shark test assets.
-- [ ] Turn your rooms/platforms into **prefabs** in `Assets/Project/Prefabs/Environment/`, so Sokthearith can drop them into `Main.unity` without scene conflicts.
-- [ ] **Lighting mood pass:** darker flooded interior, brighter storm-lit roof, so the player wants to go up. (Optional "Advanced Lighting" bonus: a reflection probe or two and baked light for static rooms.)
-- [ ] **Material check:** same style across Zones 1–3, no pink/missing materials.
-- [ ] Check every jump on the climb route can be made (walk it yourself in Play mode).
-- [ ] Find sounds: **footsteps (3–4 wood/concrete variants)** and **jump**.
+- [x] Decide with Sokthearith **today** which parts go into the final game. Suggestion: materials + lighting = yes. Floating/crumbling platforms = only if they're stable in a playtest (stretch goal). Whatever is left out goes to the "Future Improvement" slide.
+- [x] Make a fresh branch from `main` (`feat/environment-final`) and bring only the needed files across. Don't merge the whole `building` branch: it has old test commits and shark test assets.
+- [x] Turn your rooms/platforms into **prefabs** in `Assets/Project/Prefabs/Environment/`, so Sokthearith can drop them into `Main.unity` without scene conflicts.
+- [x] **Lighting mood pass:** darker flooded interior, brighter storm-lit roof, so the player wants to go up. (Optional "Advanced Lighting" bonus: a reflection probe or two and baked light for static rooms.)
+- [x] **Material check:** same style across Zones 1–3, no pink/missing materials.
+- [x] Check every jump on the climb route can be made (walk it yourself in Play mode).
+- [x] Find sounds: **footsteps (3–4 wood/concrete variants)** and **jump**.
 - [ ] Open PR by **Mon Dec 21, noon**.
 - [ ] Give Saoly 2–3 screenshots of the zones for the "Design & Art Direction" slide.
 - **Done when:** your changes are in `Main.unity` on `main` and the full climb from basement to roof works.
@@ -323,6 +323,9 @@ Existing credits in README: LowPolyInteriorsFree, Male3, Fish PolyPack, our own 
 | `ui_click.wav` | https://opengameart.org/content/click (`qubodup`) | CC0 | Sokthearith |
 | `sfx_gameover.ogg` | https://opengameart.org/content/game-over-8 (`Umplix`) | CC0 | Sokthearith |
 | `music_menu_loop.ogg` | https://opengameart.org/content/main-menu-0 (`hothxcc`) | CC0 | Sokthearith |
+| `sfx_step_wood_01..04.ogg` | https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (`TinyWorlds`) | CC0 | David |
+| `sfx_jump.mp3` | https://pixabay.com/sound-effects/search/jump/ (`freesound_community`, `land2-43790`) | Pixabay Content License | David |
+| `sfx_splash_in.ogg`, `sfx_splash_out.ogg` | https://opengameart.org/content/40-cc0-water-splash-slime-sfx (`rubberduck`) | CC0 | David |
 | | | | |
 
 ---
