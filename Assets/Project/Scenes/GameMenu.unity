@@ -2685,7 +2685,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Academic Midterm Project \u2014 Group 3"
+  m_Text: "Academic Final Project \u2014 Group 3"
 --- !u!222 &1823547227
 CanvasRenderer:
   m_ObjectHideFlags: 0

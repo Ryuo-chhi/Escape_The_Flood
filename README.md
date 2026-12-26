@@ -2,7 +2,7 @@
 
 > **Game Development Final Project, Group 3 (CADT)**  
 > **Genre:** 3D Vertical Survival Platformer  
-> **Platform:** PC standalone (Windows `.exe` and macOS `.app`, Linux optional)  
+> **Platform:** PC standalone (Windows `.exe`)  
 > **Engine:** Unity 6 (`6000.3.8f1`) with the Universal Render Pipeline (URP)  
 > **Input:** Unity New Input System (`com.unity.inputsystem`)
 
@@ -13,8 +13,8 @@
 | Resource | Link / Location | Notes |
 | :--- | :--- | :--- |
 | **GitHub Repository** | [github.com/Ryuo-chhi/Escape_The_Flood](https://github.com/Ryuo-chhi/Escape_The_Flood) | Source code, Unity project, scripts, and assets |
-| **Gameplay Video** | [YouTube demo (midterm)](https://youtu.be/4WPPljLfnKM) | Midterm walkthrough. The final 2 to 3 minute demo will replace it. |
-| **Playable Build** | [`Build.zip`](./Build.zip) (midterm) | Midterm Windows and macOS build stored with Git LFS. The final build will be published as a GitHub Release. |
+| **Gameplay Video** | [YouTube demo (midterm)](https://youtu.be/4WPPljLfnKM) | Midterm walkthrough. The final 2 to 3 minute demo is not uploaded yet. |
+| **Playable Build** | [`Build.zip`](./Build.zip) (midterm) | Midterm build stored with Git LFS. The final Windows build is not published yet; it will be a GitHub Release. |
 | **Design Docs** | [`docs/`](./docs) | Final proposal (GDD), roadmap, and folder structure guide |
 
 ---
@@ -23,18 +23,18 @@
 
 | Member | Name | Role | Owns |
 | :--- | :--- | :--- | :--- |
-| **1** | **Mr. Kheng Sokthearith** | Leader, Game Core & Integration | `GameManager`, `PlayerMovement`, cameras, scene flow, builds, `AudioManager` (in progress) |
-| **2** | **Mr. Yeat David** | Environment & Level Platforms | Building interior across 3 zones, furniture, materials, climb route. Dynamic platforms are planned. |
-| **3** | **Mr. Thang Saoly** | Water System & Visuals | `WaterBody`, `IWaterSubmergible`, `CartoonWater` shader, underwater effects (planned) |
-| **4** | **Mr. Tiek Chhunhour** | Enemy AI & Rescue | `SharkAI` and its modules, `SharkTailWave`, Finish Pad and `WinTrigger` |
+| **1** | **Mr. Kheng Sokthearith** | Leader, Game Core & Integration | `GameManager`, `PlayerMovement`, player animations, cameras, scene flow, `AudioManager`, builds |
+| **2** | **Mr. Yeat David** | Environment & Level Platforms | Five-floor building interior, furniture, materials, lighting, climb route, moving, floating and crumbling platforms |
+| **3** | **Mr. Thang Saoly** | Water System & Visuals | `WaterBody`, `IWaterSubmergible`, `CartoonWater` shader, flood pacing, underwater visuals, splash and bubble effects |
+| **4** | **Mr. Tiek Chhunhour** | Enemy AI & Rescue | `SharkAI` and its modules, rigged shark animations, Finish Pad and `WinTrigger` |
 
 ---
 
 ## 🌊 Game Overview
 
-A storm pushes a nearby river over its banks. Floodwater bursts through the basement doors of a three-story house and carries a shark inside. You play the homeowner trapped inside.
+A storm pushes a nearby river over its banks. Floodwater bursts through the basement doors of a five-floor house and carries a shark inside. You play the homeowner trapped inside.
 
-The water rises room by room. You climb furniture, shelves, stairs, and rafters, swim when you have to, and avoid the shark. The goal is the rescue pad on the roof.
+The water rises room by room. You climb furniture, stairs, and moving, floating and crumbling platforms, swim when you have to, and avoid the shark. The goal is the rescue pad on the roof.
 
 ---
 
@@ -46,23 +46,24 @@ Reach the roof and touch the rescue trigger (`WinTrigger`) on the Finish Pad. Th
 ### Lose Conditions
 * **Drowning:** Breath hits `0%` underwater. Drowning damage (`15 HP/s`) then drains health to `0`.
 * **Shark Attack:** Each bite deals `25` damage. Four bites take you from `100 HP` to `0`.
+* **Big Falls:** Dropping more than `7.5 m` costs `20` health.
 
-### Key Numbers (from the current build)
+### Key Numbers (from the current level)
 
 | Value | Setting |
 | :--- | :--- |
-| Move speed | `6.5 m/s` |
+| Move speed | `6.5 m/s` (sprint `8.45 m/s`) |
 | Jump height | `2.8 m` |
 | Health | `100 HP` |
 | Breath underwater | `10%` per second (10 seconds of air) |
 | Breath refill | `30%` per second (about 3.3 seconds to full) |
 | Shark bite | `25` damage, 2 second cooldown |
-| Shark detection | Chases within `8 m`, gives up beyond `12 m` |
-| Flood speed | `0.15 m/s` up to `26.5 m` (about 3 minutes to fill the building) |
+| Shark detection | Chases within `10 m`, gives up beyond `14 m` |
+| Flood speed | `0.16 m/s` at first, `1.5x` in the middle floors, `2.2x` near the top (about 3 minutes to fill the building) |
 
 ---
 
-## 🗺️ Zone Progression
+## 🗺️ Level Progression
 
 ```
 +-------------------------------------------------------------+
@@ -70,21 +71,21 @@ Reach the roof and touch the rescue trigger (`WinTrigger`) on the Finish Pad. Th
 |                   [WIN CONDITION TRIGGER]                   |
 +-------------------------------------------------------------+
                               ▲
-| ZONE 3: Attic to Rooftop                                    |
-| - Narrow rafters and long jumps near the top                |
-| - Less dry space as the water keeps rising                  |
-| - Planned: swinging chandeliers, crumbling floorboards      |
+| FLOOR 5: Attic                                              |
                               ▲
-| ZONE 2: Living Room & Dining Hall                           |
-| - The shark patrols the flooded rooms below                 |
-| - Swimming sections force breath management                 |
-| - Planned: floating chairs, drifting tables                 |
+| FLOOR 4: Kids' Room & Bathroom                              |
                               ▲
-| ZONE 1: Basement & Foyer                                    |
-| - Sturdy starting platforms (sofas, tables, stairs)         |
-| - Slow flood start to learn jumping and swimming            |
+| FLOOR 3: Bedroom & Office                                   |
+                              ▲
+| FLOOR 2: Kitchen & Living Room                              |
+                              ▲
+| FLOOR 1: Garage                                             |
 +-------------------------------------------------------------+
 ```
+
+* Moving, floating and crumbling platforms connect the climb route.
+* Three sharks patrol the flooded rooms.
+* The flood rises faster as it climbs, so dry space runs out near the top.
 
 ---
 
@@ -93,6 +94,7 @@ Reach the roof and touch the rescue trigger (`WinTrigger`) on the Finish Pad. Th
 | Action | Keyboard & Mouse | Gamepad |
 | :--- | :--- | :--- |
 | **Move / Swim Direction** | `W` `A` `S` `D` or arrow keys | Left Stick |
+| **Sprint** | `Left Shift` | Left Stick click |
 | **Jump / Swim Up** | `Space` | South button (`A` / `Cross`) |
 | **Dive (in water)** | `Left Ctrl` or `C` | Left Trigger or East button (`B` / `Circle`) |
 | **Camera** | Mouse | Right Stick |
@@ -104,7 +106,7 @@ Reach the roof and touch the rescue trigger (`WinTrigger`) on the Finish Pad. Th
 
 ```mermaid
 flowchart LR
-    Menu["Main Menu<br/>(GameMenu.unity)<br/>Play / How to Play / Credits / Quit"] --> Play["Gameplay<br/>(Main.unity)<br/>HUD: health, breath, timer"]
+    Menu["Main Menu<br/>(GameMenu.unity)<br/>Play / How to Play / Credits / Quit"] --> Play["Gameplay<br/>(Main_Parkour.unity)<br/>HUD: health, breath, timer"]
     Play <--> Pause["Pause (Esc / P)<br/>Resume / Restart / Menu"]
     Play -->|Reach the rescue pad| Win["Victory<br/>Clear time, Replay / Menu"]
     Play -->|Health reaches 0| Lose["Game Over<br/>Retry / Menu"]
@@ -130,6 +132,7 @@ classDiagram
         +TriggerVictory()
         +RestartLevel()
         +LoadMainMenu()
+        +OnStateChanged
     }
     class PlayerMovement {
         +float Health
@@ -138,6 +141,7 @@ classDiagram
         +TakeDamage(amount)
         +OnHealthChanged
         +OnBreathChanged
+        +OnJumped
         +OnPlayerDied
     }
     class IWaterSubmergible {
@@ -161,7 +165,11 @@ classDiagram
         SharkWaterNavigator
         SharkObstacleAvoidance
         SharkLocomotion
-        SharkTailAnimator
+        SharkRigSetup
+    }
+    class AudioManager {
+        +PlayUIClick()
+        +PlayOneShot(clip, volume)
     }
     class WinTrigger {
         +bool HasWon
@@ -179,6 +187,9 @@ classDiagram
     SharkAI --> WaterBody : stays inside
     SharkAI ..> PlayerMovement : bites
     GameManager --> WinTrigger : checks HasWon
+    AudioManager --> GameManager : listens for state
+    AudioManager --> PlayerMovement : footsteps, jump, swim
+    AudioManager --> WaterBody : flood volume
 ```
 
 ### Game Loop
@@ -213,15 +224,19 @@ Escape_The_Flood/
 │   ├── Project/                     # Our own game files
 │   │   ├── Scenes/
 │   │   │   ├── GameMenu.unity       # Main menu (build index 0)
-│   │   │   ├── Main.unity           # Game level (build index 1)
+│   │   │   ├── Main_Parkour.unity   # Game level, 5 floors (build index 1)
+│   │   │   ├── Main.unity           # Old midterm level
 │   │   │   └── TestScenes/          # Per-member test scenes (not in the build)
 │   │   ├── Scripts/
 │   │   │   ├── GameCore/            # GameManager
 │   │   │   ├── Player/              # PlayerMovement, ThirdPersonCamera, SimpleFollowCamera
-│   │   │   ├── Water/               # WaterBody, IWaterSubmergible
-│   │   │   ├── Enemy/               # SharkAI, SharkTailWave, Modules/
+│   │   │   ├── Audio/               # AudioManager
+│   │   │   ├── Environment/         # MovingPlatform, FloatingPlatform, CrumblingPlatform
+│   │   │   ├── Water/               # WaterBody, IWaterSubmergible, underwater visuals, water VFX
+│   │   │   ├── Enemy/               # SharkAI, Modules/
 │   │   │   ├── Rescue/              # WinTrigger
 │   │   │   └── UI/                  # MainMenuController, PlayerHUD, Editor/ builders
+│   │   ├── Audio/                   # Ambient/, SFX/, Music/
 │   │   ├── Prefabs/                 # Player/, Water/, Enemy/, Environment/, Rescue/
 │   │   ├── Materials/               # Environment/, Water/, Enemy/ (incl. shader graphs)
 │   │   ├── Models/                  # Characters/ (shark)
@@ -229,7 +244,6 @@ Escape_The_Flood/
 │   │   └── UI/
 │   ├── LowPolyInteriorsFree/        # Third-party furniture pack (keep this path: its editor scripts use it)
 │   ├── Male3/                       # Third-party player character
-│   ├── Alstra Infinite/             # Third-party fish/shark pack
 │   ├── Settings/                    # URP and graphics settings
 │   └── InputSystem_Actions.inputactions
 ├── docs/                            # GDD, roadmap, folder guide
@@ -244,10 +258,9 @@ Escape_The_Flood/
 
 ### Option 1: Play the Build
 
-1. Download `Build.zip` from this repository (or the final GitHub Release once it is published) and extract it.
-2. Run the game:
-   * **Windows:** `Escape_The_Flood.exe`
-   * **macOS:** the `.app` file
+The final Windows build is not published yet. Until it is, use Option 2 to play the final game.
+
+`Build.zip` in this repository is the older midterm version. To try it, download and extract it, then run `Escape_The_Flood.exe`.
 
 > `Build.zip` is stored with Git LFS. If you cloned the repo and the zip is only a few bytes, run `git lfs pull` first.
 
@@ -258,24 +271,34 @@ Escape_The_Flood/
    * Git LFS (`git lfs install`) so models and textures download correctly
    * Visual Studio 2022, JetBrains Rider, or VS Code with C# Dev Kit
 2. **Open the project:** In Unity Hub, click **Add → Add project from disk** and select the `Escape_The_Flood` folder.
-3. **Play:** Open `Assets/Project/Scenes/GameMenu.unity` to play from the menu, or `Main.unity` to jump into the level. Press **Play** (`Ctrl+P` / `Cmd+P`).
+3. **Play:** Open `Assets/Project/Scenes/GameMenu.unity` to play from the menu, or `Main_Parkour.unity` to jump into the level. Press **Play** (`Ctrl+P` / `Cmd+P`).
 
 ---
 
-## 🛣️ Final Build Status
+## 🛣️ Project Status
 
-| Feature | Status |
+### ✅ Done
+
+| Feature | Details |
 | :--- | :--- |
-| Basement-to-roof level, walking, jumping, swimming | ✅ Done |
-| Health and breath HUD, run timer | ✅ Done |
-| Rising flood (`WaterBody`) | ✅ Done |
-| Shark AI (Patrol, Chase, Attack, obstacle avoidance) | ✅ Done |
-| Main menu, pause, victory, and game over screens | ✅ Done |
-| Audio system (`AudioManager`) | 🔄 In progress |
-| Underwater post-processing and particles | ⏳ Planned |
-| Occlusion culling and lighting pass | ⏳ Planned |
-| Floating, crumbling, and swinging platforms | 💡 Stretch goal |
-| Rooftop helicopter model | 💡 Stretch goal |
+| Level | Five floors and a rooftop, with lighting and materials |
+| Player | Walk, sprint, jump, swim, dive, fall damage, animations |
+| Platforms | Moving, floating and crumbling |
+| Rising flood | `WaterBody`, speeds up as it climbs |
+| Underwater effects | Blue tint and fog, low-breath warning, splashes, bubbles |
+| Shark AI | Patrol, chase, attack, obstacle avoidance, rigged animations |
+| UI | Main menu, How to Play, credits, HUD, pause, victory, game over |
+| Audio | Storm, flood, footsteps, jump, splashes, swimming, heartbeat, gasp, shark, menu, victory, game over |
+
+### ⏳ Not done yet
+
+| Task | Details |
+| :--- | :--- |
+| Full playtest | Play the merged game from menu to victory and fix any bugs found |
+| Final Windows build | Build, test, and publish as a GitHub Release |
+| Final demo video | 2 to 3 minutes, uploaded and linked at the top of this page |
+| Presentation slides | Finish and export as PDF |
+| Shark model credit | Add the source link and license below |
 
 ---
 
@@ -285,8 +308,9 @@ Escape_The_Flood/
 | :--- | :--- | :--- |
 | LowPolyInteriorsFree | Unity Asset Store (free) | Building structure, stairs, furniture |
 | Male3 | Free character pack | Player (homeowner) model |
-| Alstra Infinite: Fish PolyPack | Free asset pack | Base for the `SharkV1` shark model |
-| `CartoonWater` and `SharkSwimShader` shader graphs | Original (Group 3) | Water surface and shark swim motion |
+| [Mixamo](https://www.mixamo.com) animations | Adobe Mixamo (free) | Player run, jump, and swim animations |
+| Rigged great white shark (`Shark_GreatWhite.fbx`) | Source link to be added | Shark model and animations |
+| `CartoonWater` shader graph | Original (Group 3) | Water surface |
 | Menu and HUD UI, prefabs, materials | Original (Group 3) | UI and level setup |
 | [Custom Version of Jaws Theme Cinematic SFX](https://pixabay.com/sound-effects/sfx-custom-version-of-jaws-theme-cinematic-sound-effect-461780/) (`fronbondi_skegs`) | Pixabay (Pixabay Content License) | Shark chase tension/pursuit audio (`Shark_ThreatDrone.mp3`) |
 | [Crunchy bite](https://opengameart.org/content/crunchy-bite) (`fvcalderan`) | OpenGameArt.org (CC0) | Shark bite crunch SFX (`Shark_BiteCrunch.ogg`) |
@@ -302,4 +326,4 @@ Escape_The_Flood/
 | [Heartbeat sounds](https://opengameart.org/content/heartbeat-sounds) (`bart`) | OpenGameArt.org (CC0) | Low-breath warning heartbeat loop (`sfx_heartbeat_loop.wav`) |
 | [Breathing Tired](https://opengameart.org/content/breathing-tired) (`mikeask`) | OpenGameArt.org (CC0) | Surfacing low-breath gasp, trimmed (`sfx_gasp.ogg`) |
 
-All assets are free or original. The game has no real-money or chance-based mechanics.
+The game has no real-money or chance-based mechanics.

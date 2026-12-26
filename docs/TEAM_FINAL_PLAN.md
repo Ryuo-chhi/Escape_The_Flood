@@ -11,6 +11,36 @@ Each member has a task list with a clear **"Done when"** line. Tick the boxes as
 
 ---
 
+## 0. Status (Dec 26): done and not done
+
+The real game level is `Main_Parkour.unity` (5 floors); `Main.unity` is the old level. No new features from here, only bug fixes.
+
+### ✅ Done (merged into `main`)
+
+| Part | Owner |
+| :--- | :--- |
+| Player movement, sprint, swimming, fall damage, camera, animations | Sokthearith |
+| Game flow, menu, HUD, pause, game over, victory | Sokthearith / Saoly |
+| `AudioManager` and all game sounds | Sokthearith, sounds from everyone |
+| 5-floor level, lighting, materials | David / Sokthearith |
+| Moving, floating and crumbling platforms | David |
+| Rising flood with pacing, underwater visuals, splash and bubbles | Saoly |
+| Shark AI, shark animations, shark sounds, rooftop win | Chhunhour |
+
+### ⏳ Not done, in this order
+
+| # | Task | Owner |
+| :--- | :--- | :--- |
+| 1 | Full playtest on the newest `main` (section 6.4 checklist), fix only real bugs | Chhunhour, then everyone |
+| 2 | Windows build (needs the *Windows Build Support* module in Unity Hub), test it, publish as a GitHub Release | Sokthearith |
+| 3 | Demo video 2–3 min with the final sounds, upload it | Chhunhour |
+| 4 | Slides (Canva deck): add the demo video and a Development Process slide, export PDF | Saoly |
+| 5 | README: add the final video and Release links, and the shark model source | Saoly / Chhunhour |
+| 6 | GDD + roadmap: match the real game (section 6.3) | Saoly |
+| 7 | Fresh clone test (section 9), then submit (section 11) | Sokthearith |
+
+---
+
 ## 1. Deadlines
 
 | Date | What |
@@ -33,10 +63,10 @@ From the course brief. ✅ = already OK, ⚠️ = needs work (section shows wher
 | Playable 3D game in Unity | ✅ | — |
 | Core mechanics | ✅ | Climb, swim, breath, flood, shark |
 | UI | ✅ | Menu, HUD, pause, game over, victory |
-| **Audio** | ⚠️ **Missing, zero sound files** | Section 7 (biggest job) |
+| **Audio** | ✅ | All sounds in `Main_Parkour.unity` (section 7) |
 | Win / lose conditions | ✅ | Roof = win; HP 0 (drown/shark) = lose |
-| At least 2 scenes (Main Menu + Gameplay) | ✅ | `GameMenu.unity` + `Main.unity` |
-| Legal/free assets, credited | ⚠️ Audio credits empty | Section 8 |
+| At least 2 scenes (Main Menu + Gameplay) | ✅ | `GameMenu.unity` + `Main_Parkour.unity` |
+| Legal/free assets, credited | ✅ | Section 8 |
 | AI-generated art/sound: **credit the tool** (FAQ Q3) | ⚠️ If we use AI sounds | Section 8 |
 | Appropriate content, no real-money/chance mechanics | ✅ | — |
 
@@ -44,10 +74,10 @@ From the course brief. ✅ = already OK, ⚠️ = needs work (section shows wher
 
 | Item | Required? | Status | Owner |
 | :--- | :--- | :--- | :--- |
-| Slide presentation (PDF or URL) | **Required** | 🔄 HTML draft exists | Saoly |
-| Recorded demo of the game | **Required** | ❌ Only midterm video | Chhunhour |
+| Slide presentation (PDF or URL) | **Required** | 🔄 Canva deck has real screenshots; PDF not exported | Saoly |
+| Recorded demo of the game | **Required** | 🔄 Dec 23 recording exists, but without the newest sounds; not uploaded | Chhunhour |
 | GitHub URL (assets, scripts, config files) | **Required** | ✅ Repo exists; needs final clean-up | Sokthearith |
-| README: installation, project info, setup requirements | **Required** | 🔄 Has the sections; links + status are midterm | Saoly |
+| README: installation, project info, setup requirements | **Required** | 🔄 Updated Dec 26; final video + build links missing | Saoly |
 | Compiled application (.exe etc.) | Optional, recommended | ❌ `Build.zip` is midterm (Dec 2) | Sokthearith |
 
 ### 2.3 Grading rubric → what we do for each part
@@ -62,21 +92,21 @@ From the course brief. ✅ = already OK, ⚠️ = needs work (section shows wher
 | Project File | 5% | Clean repo that opens and runs, good README | Section 9 (repo clean-up + fresh clone test) |
 | Bonus | 5% + extra | Optional features done right | Section 6 |
 
-### 2.4 Things we promised in our proposal and must deliver (or explain)
+### 2.4 Things we promised in our proposal
 
 | Promise | Status | Action |
 | :--- | :--- | :--- |
-| Full audio system | ❌ | Section 7 |
+| Full audio system | ✅ | Check it in the playtest |
 | Underwater tint/fog, low-breath vignette, splash/bubbles | ✅ | Check it works in the build |
-| Lighting mood pass (dark inside, bright roof) | ⚠️ Only in David's test scene | David, section 5.2 |
+| Lighting mood pass (dark inside, bright roof) | ✅ In `Main_Parkour.unity` | Check it in the build |
 | Shark AI polish + bug sweep | ✅ / 🔄 | Chhunhour playtest |
 | Keyboard/mouse **and gamepad** controls | ⚠️ Not tested recently | QA checklist (section 5.4) |
-| Windows **and macOS** builds | ⚠️ macOS needs Mac Build Support module | If we can't, say "Windows/Linux" in slides + README |
-| Design-doc extras: floating chairs, swinging chandeliers, crumbling floors, helicopter model | ❌ Not in `Main.unity` | Either David brings them in, or move them to **"Future Improvement"** slide (FAQ Q4 allows this) |
+| Windows build | ❌ Not done | Section 6.1 |
+| Crumbling, floating and moving platforms | ✅ In `Main_Parkour.unity` | Check them in the playtest |
 
 ---
 
-## 3. Where we are now (checked on `origin/main`, Dec 20)
+## 3. Where we are now (checked on `origin/main`, Dec 26)
 
 | Part | Owner | Status | Notes |
 | :--- | :--- | :--- | :--- |
@@ -85,16 +115,15 @@ From the course brief. ✅ = already OK, ⚠️ = needs work (section shows wher
 | Menu, pause, game over, victory, HUD | Sokthearith / Saoly | ✅ Done | |
 | Rising flood + 3-zone pacing | Saoly | ✅ Done | PR #21 merged |
 | Underwater visuals + splash/bubbles | Saoly | ✅ Done | PR #20. `WaterBody` adds `UnderwaterVisualController` and `WaterVFXController` at runtime, so they're not in the scene file. That's expected. |
-| Shark AI + rigged shark animator | Chhunhour | ✅ Done | PR #23 merged. **Note:** `SharkTailWave` and `SharkTailAnimator` were deleted; docs still mention them. |
-| Shark / rotor / victory **sound slots** | Chhunhour | ✅ Code done | Slots exist in `SharkAI` and `WinTrigger`, but **no sound files** are assigned yet |
-| Presentation slides (HTML) | Saoly | 🔄 Draft | `docs/presentations/final_project_presentation.html` |
-| Dynamic platforms, lighting, materials | David | ⚠️ **Not merged** | On branch `origin/building`, in `TestingBuilding.unity` only. **None of it is in `Main.unity` yet.** |
+| Shark AI + rigged shark animator | Chhunhour | ✅ Done | PR #23 merged |
+| Shark + victory sounds | Chhunhour | ✅ Done | PR #25 |
+| Presentation slides | Saoly | 🔄 In progress | Canva deck. Left: demo video, Development Process slide, PDF |
+| Dynamic platforms, lighting, materials | David / Sokthearith | ✅ Done | In `Main_Parkour.unity` (PR #26, crumbling fix in PR #30) |
 | **AudioManager + all sound files** | Sokthearith (+ everyone finds sounds) | ✅ Done | Menu, game over, shark, victory, footsteps, jump, splashes, storm, flood, swim, heartbeat & gasp all wired into `Main_Parkour.unity` |
-| Occlusion culling | Sokthearith | ❌ Not baked | README says "Planned". Easy bonus (section 6). |
 | Standalone build | Sokthearith | ❌ Old | `Build.zip` (86 MB, in Git LFS) is from Dec 2 |
-| Demo video (2–3 min) | Chhunhour | ❌ Old | Only the midterm YouTube video and a Nov 18 recording |
+| Demo video (2–3 min) | Chhunhour | 🔄 Needs update | Dec 23 recording covers the full game but not the newest sounds |
 
-**The two biggest risks:** (1) audio is not started; (2) David's level work is not in the real game scene.
+**The two biggest risks:** (1) the merged game has not had a full playtest; (2) there is no final Windows build yet.
 
 ---
 
@@ -115,8 +144,8 @@ From the course brief. ✅ = already OK, ⚠️ = needs work (section shows wher
 
 | Day | Sokthearith (Leader) | David (Environment) | Saoly (Water/VFX/Docs) | Chhunhour (Shark/QA) |
 | :--- | :--- | :--- | :--- | :--- |
-| **Sun Dec 20** | Clean local repo, new branch `feat/audio-manager`, write `AudioManager.cs` | Decide what from `building` goes in, start making prefabs | Find your sounds (water list) | Find your sounds (shark + rescue list) |
-| **Mon Dec 21** | Finish AudioManager + small hooks, put all sounds in, merge. Put David's prefabs into `Main.unity`. Bake occlusion culling (bonus). | Prefabs + lighting, PR by **noon** | Re-tune flood speed in the final level. Start doc clean-up. | Assign shark/rotor/victory sounds in prefabs, PR. Write QA checklist. |
+| **Sun Dec 20** | Clean local repo, new branch `feat/audio-manager`, write `AudioManager.cs` | Decide what from `building` goes in, start making prefabs | Find your sounds (water list) | Find your sounds (shark + victory list) |
+| **Mon Dec 21** | Finish AudioManager + small hooks, put all sounds in, merge. Put David's prefabs into `Main.unity`. | Prefabs + lighting, PR by **noon** | Re-tune flood speed in the final level. Start doc clean-up. | Assign shark/victory sounds in prefabs, PR. Write QA checklist. |
 | **Tue Dec 22** | Fix bugs from playtest. **Make final builds** at night, publish GitHub Release. | Fix level bugs | Slides: final screenshots, Future Improvement, export PDF. README + GDD final. | **Full playtest** morning → bug list. **Record demo video** at night on final build. |
 | **Wed Dec 23** | Fresh clone test, **submit everything** | Test build on your laptop | Final docs commit | Upload video, add link to README |
 | **Wed Dec 23 (evening)** | **Full team rehearsal** with a timer (7 min talk) | ← | ← | ← |
@@ -139,24 +168,20 @@ From the course brief. ✅ = already OK, ⚠️ = needs work (section shows wher
   - `PlayerMovement`: `public bool IsGrounded`, `public event Action OnJumped`.
   - `GameManager`: `public event Action<GameState> OnStateChanged` (fire it in Pause, Resume, GameOver, Victory).
 - [x] Put an `AudioManager` GameObject into the game level (now `Main_Parkour.unity`), with the click and game over sounds.
-- [ ] Drag in the storm, flood, splash, swim, heartbeat, gasp, footstep and jump sounds when David and Saoly send them.
+- [x] Drag in the storm, flood, splash, swim, heartbeat, gasp, footstep and jump sounds when David and Saoly send them.
 - [x] Assign the button-click sound on `MainMenuController` in `GameMenu.unity`.
 - [x] Optional: quiet menu music in `GameMenu.unity` (the course brief lists "music style" in the audio section).
-- **Done when:** you can hear the storm on start, splashes in and out of water, the heartbeat when breath is low, the shark drone on chase, the rotor on the roof, and the game-over and victory sounds. Pause makes the game quiet.
+- **Done when:** you can hear the storm on start, splashes in and out of water, the heartbeat when breath is low, the shark drone on chase, and the game-over and victory sounds. Pause makes the game quiet.
 
 **Integration**
-- [ ] Merge David's PR and put his prefabs into `Main.unity` (you own the scene).
-- [ ] Merge everyone's PRs by Mon night.
-
-**Bonus (only after audio works)**
-- [ ] **Camera Culling bonus:** mark walls/floors/furniture as *Occluder Static / Occludee Static*, then `Window → Rendering → Occlusion Culling → Bake`. Don't mark water, shark or player. Take a before/after screenshot of the Stats window (batches) for the slides.
+- [x] Put David's building and platforms into the game level (`Main_Parkour.unity`).
+- [x] Merge everyone's PRs.
 
 **Builds** (Tue night, after playtest fixes)
-- [ ] `File → Build Profiles`: scene 0 = `GameMenu`, scene 1 = `Main`. Check *Product Name* and *Company Name* in Player Settings.
+- [ ] `File → Build Profiles`: scene 0 = `GameMenu`, scene 1 = `Main_Parkour` (untick the old `Main`). Check *Product Name* and *Company Name* in Player Settings.
 - [ ] Windows `.exe` build → zip.
-- [ ] Linux build → zip. macOS `.app` only if the Mac Build Support module is installed. If not, change "macOS" to "Windows/Linux" in README + slides.
-- [ ] Test each build from start menu to victory, sound on.
-- [ ] Publish the zips as a **GitHub Release** (e.g. `v1.0-final`), not committed to the repo.
+- [ ] Test the build from start menu to victory, sound on.
+- [ ] Publish the zip as a **GitHub Release** (e.g. `v1.0-final`), not committed to the repo.
 - **Done when:** a zipped build from the Release starts on another machine and the game can be finished.
 
 **Leader jobs**
@@ -168,47 +193,45 @@ From the course brief. ✅ = already OK, ⚠️ = needs work (section shows wher
 
 ### 6.2 Yeat David — Environment & Level Platforms
 
-Your work on `origin/building` (split-room course, `FloatingPlatform`, `CrumblingPlatform`, Stage 2 materials, lighting) is only in `TestingBuilding.unity`. **The real game uses `Main.unity`**, so right now players can't see it, and the "Design" grade (15%) depends a lot on it.
+Your building and platforms are in the real game level, `Main_Parkour.unity`.
 
-- [x] Decide with Sokthearith **today** which parts go into the final game. Suggestion: materials + lighting = yes. Floating/crumbling platforms = only if they're stable in a playtest (stretch goal). Whatever is left out goes to the "Future Improvement" slide.
+- [x] Decide with Sokthearith **today** which parts go into the final game. Suggestion: materials + lighting = yes. Floating/crumbling platforms = only if they're stable in a playtest.
 - [x] Make a fresh branch from `main` (`feat/environment-final`) and bring only the needed files across. Don't merge the whole `building` branch: it has old test commits and shark test assets.
 - [x] Turn your rooms/platforms into **prefabs** in `Assets/Project/Prefabs/Environment/`, so Sokthearith can drop them into `Main.unity` without scene conflicts.
 - [x] **Lighting mood pass:** darker flooded interior, brighter storm-lit roof, so the player wants to go up. (Optional "Advanced Lighting" bonus: a reflection probe or two and baked light for static rooms.)
 - [x] **Material check:** same style across Zones 1–3, no pink/missing materials.
 - [x] Check every jump on the climb route can be made (walk it yourself in Play mode).
 - [x] Find sounds: **footsteps (3–4 wood/concrete variants)** and **jump**.
-- [ ] Open PR by **Mon Dec 21, noon**.
-- [ ] Give Saoly 2–3 screenshots of the zones for the "Design & Art Direction" slide.
-- **Done when:** your changes are in `Main.unity` on `main` and the full climb from basement to roof works.
+- [x] Open PR (PR #29).
+- [x] Screenshots of the level for the "Design & Art Direction" slide (in the Canva deck).
+- **Done when:** your changes are in `Main_Parkour.unity` on `main` and the full climb from basement to roof works.
 
 ---
 
 ### 6.3 Thang Saoly — Water System, VFX & Docs
 
 **Game**
-- [ ] After David's level is in `Main.unity`, **re-tune flood rise speed** for the 3 zones (the game should be hard but finishable in ~3–5 min).
+- [ ] **Re-check flood rise speed** in `Main_Parkour.unity` (the game should be hard but finishable in ~3–5 min).
 - [ ] Check underwater tint, low-breath vignette and splash/bubbles still work in the **built** game, not just the editor.
 - [x] Find sounds: **storm rain loop, thunder, flood rushing loop, splash in, splash out, swim stroke, heartbeat loop, gasp** (all CC0 from OpenGameArt, wired into `AudioManager` in `Main_Parkour.unity`).
 
 **Docs (Project File 5% + honesty with the committee)**
 
 Make the docs match the real game:
-- [ ] **README:**
-  - Update "Project Links": final video link and the GitHub Release build link, replacing the midterm ones.
-  - Final Build Status table.
-  - Audio credits (section 8).
-  - Remove `SharkTailWave` / `SharkTailAnimator` (deleted in PR #23, now a rigged Animator).
-  - Platforms: say macOS only if we really build it.
+- [x] **README:** status table, level, controls (sprint), numbers, and removed scripts match the real game.
+- [ ] **README links:** final video link and GitHub Release link, replacing the midterm ones.
+- [ ] **README credits:** source link and license for `Shark_GreatWhite.fbx` (ask Chhunhour).
 - [ ] **GDD (`FINAL_GAME_DESIGN_DOCUMENT.md`):**
   - Tick the section 8 checklist.
   - Remove the 3 broken `file:///home/saoly/...` links. They only work on your laptop.
   - Fix numbers that differ from the code. Example: breath recovery is **30/s** in `PlayerMovement`, but the GDD says 25%/s. Also, the method is `RestartLevel()`, not `RestartGame()`.
   - Update the shark animation to the rigged Animator.
-  - Mark design extras that weren't built (chandeliers, floating chairs, helicopter model) as future work.
-- [ ] **Roadmap:** mark steps 4–6 done, remove `SharkTailWave` references.
+  - Remove features that aren't in the game.
+- [ ] **Roadmap:** mark steps 4–6 done, match the shark section to the rigged animator.
 
 **Slides** (course outline, section 10)
-- [ ] Finish `docs/presentations/final_project_presentation.html`: final screenshots, Development Process slide, Future Improvement slide.
+- [x] Real screenshots and Future Improvement slide in the Canva deck.
+- [ ] Add the demo video and a Development Process slide.
 - [ ] Export it to **PDF** for submission.
 - **Done when:** slides PDF ready Tue night, README/GDD/roadmap say the truth about what's in the game.
 
@@ -216,11 +239,11 @@ Make the docs match the real game:
 
 ### 6.4 Tiek Chhunhour — Shark AI, Rescue & QA
 
-- [x] Find sounds: **shark chase tension (`Shark_ThreatDrone.mp3`), bite crunch (`Shark_BiteCrunch.ogg`), victory fanfare (`UI_VictoryFanfare.wav`)** *(helicopter rotor skipped for now; optional slot ready in `WinTrigger`)*.
+- [x] Find sounds: **shark chase tension (`Shark_ThreatDrone.mp3`), bite crunch (`Shark_BiteCrunch.ogg`), victory fanfare (`UI_VictoryFanfare.wav`)**.
 - [x] Assign them in the slots you already coded:
   - `Shark_Root.prefab` → `SharkAI`: `threatDroneClip`, `biteCrunchClip`.
-  - `Finish Pad.prefab` → `WinTrigger`: `victorySound` *(optional `helicopterRotorClip` left empty)*.
-- [ ] Open PR by **Mon Dec 21 night**.
+  - `Finish Pad.prefab` → `WinTrigger`: `victorySound`.
+- [x] Open PR (PR #25).
 
 **QA playtest — Tue Dec 22 morning** on merged `main`. Play basement → roof at least 3 times. Post a bug list in the chat (what happened, where, how to repeat it). Check every line:
 
@@ -255,7 +278,6 @@ Some scripts already play their own sounds. **The AudioManager won't play these 
 | :--- | :--- | :--- |
 | Shark threat drone | `SharkAI` (own slot) | ✅ Done (`Shark_ThreatDrone.mp3`) |
 | Shark bite crunch | `SharkAI` (own slot) | ✅ Done (`Shark_BiteCrunch.ogg`) |
-| Helicopter rotor (3D, on roof) | `WinTrigger` (own slot) | Optional slot ready (skipped for now) |
 | Victory fanfare | `WinTrigger` (own slot) | ✅ Done (`UI_VictoryFanfare.wav`) |
 | Menu button click | `MainMenuController` (own slot) | ✅ Done (`ui_click.wav`) |
 
@@ -263,7 +285,7 @@ Some scripts already play their own sounds. **The AudioManager won't play these 
 
 | Sound | Type | Trigger (what it listens to) |
 | :--- | :--- | :--- |
-| Storm rain + thunder | 2D loop | Starts when `Main` loads |
+| Storm rain + thunder | 2D loop | Starts when `Main_Parkour` loads |
 | Flood rushing water | 2D loop | Volume follows `WaterBody.OnWaterLevelChanged` (louder as water rises) |
 | Underwater muffle | Low-pass filter | `UnderwaterVisualController.OnCameraSubmergedChanged` |
 | Splash in / out | One-shot | `WaterVFXController.OnPlayerSplash(position, isEntry)` |
@@ -291,7 +313,7 @@ Some scripts already play their own sounds. **The AudioManager won't play these 
 ### 7.3 Sound files
 
 - **Where:** `Assets/Project/Audio/Ambient/` (loops), `Audio/SFX/` (one-shots), `Audio/Music/` (menu music, optional).
-- **Names:** `amb_storm_loop`, `amb_flood_loop`, `sfx_splash_in`, `sfx_splash_out`, `sfx_swim_01`, `sfx_step_wood_01..04`, `sfx_jump`, `sfx_heartbeat_loop`, `sfx_gasp`, `sfx_shark_drone_loop`, `sfx_shark_bite`, `sfx_heli_rotor_loop`, `sfx_victory`, `sfx_gameover`, `ui_click`, `music_menu_loop`.
+- **Names:** `amb_storm_loop`, `amb_flood_loop`, `sfx_splash_in`, `sfx_splash_out`, `sfx_swim_01`, `sfx_step_wood_01..04`, `sfx_jump`, `sfx_heartbeat_loop`, `sfx_gasp`, `sfx_shark_drone_loop`, `sfx_shark_bite`, `sfx_victory`, `sfx_gameover`, `ui_click`, `music_menu_loop`.
 - **Format:** `.ogg` or `.wav`. Keep each one-shot short (under 2 s). Trim silence at the start.
 - **Import settings:** loops → *Load Type: Streaming* (or Compressed In Memory). Short SFX → *Decompress On Load*. Looping is set on the AudioSource, not in the import settings.
 - **Free sources:** Freesound.org (pick **CC0**), Pixabay Sounds, Kenney.nl audio packs (CC0), OpenGameArt (check license). **Write down the link for each file.**
@@ -304,7 +326,7 @@ Some scripts already play their own sounds. **The AudioManager won't play these 
 | Sokthearith | `ui_click`, `sfx_gameover`, `music_menu_loop` (optional) |
 | David | `sfx_step_wood_01..04`, `sfx_jump` |
 | Saoly | `amb_storm_loop`, `amb_flood_loop`, `sfx_splash_in/out`, `sfx_swim_01`, `sfx_heartbeat_loop`, `sfx_gasp` |
-| Chhunhour | `sfx_shark_drone_loop`, `sfx_shark_bite`, `sfx_heli_rotor_loop`, `sfx_victory` |
+| Chhunhour | `sfx_shark_drone_loop`, `sfx_shark_bite`, `sfx_victory` |
 
 Put your files in the right folder in your PR, **or** send them to Sokthearith with the source links.
 
@@ -312,7 +334,7 @@ Put your files in the right folder in your PR, **or** send them to Sokthearith w
 
 ## 8. Asset credits (fill in → copy into README "Asset Credits")
 
-Existing credits in README: LowPolyInteriorsFree, Male3, Fish PolyPack, our own shaders/UI. **Add any new ones:**
+Existing credits in README: LowPolyInteriorsFree, Male3, our own shaders/UI. **Add any new ones:**
 
 | Asset / file | Source link (or AI tool name) | License | Added by |
 | :--- | :--- | :--- | :--- |
@@ -331,7 +353,7 @@ Existing credits in README: LowPolyInteriorsFree, Male3, Fish PolyPack, our own 
 | `amb_flood_loop.ogg`, `sfx_swim_01.ogg` | https://opengameart.org/content/40-cc0-water-splash-slime-sfx (`rubberduck`) | CC0 | Saoly |
 | `sfx_heartbeat_loop.wav` | https://opengameart.org/content/heartbeat-sounds (`bart`) | CC0 | Saoly |
 | `sfx_gasp.ogg` | https://opengameart.org/content/breathing-tired (`mikeask`) | CC0 | Saoly |
-| | | | |
+| `Shark_GreatWhite.fbx` | **Missing: add the source link** | To check | Chhunhour |
 
 ---
 
@@ -354,9 +376,9 @@ Follow the **course's suggested outline** (it's what the committee expects):
 | 1 | **Introduction** | Title, concept, genre, story, goal, team roles | Sokthearith | ~1 min |
 | 2 | **Gameplay & Core Mechanics** | Climb, swim, breath, flood, shark, win/lose, what makes it unique | Saoly | ~1 min |
 | 3 | **Design & Art Direction** | Low-poly style, 3 zones, lighting, UI, player + shark animations, underwater VFX | David | ~1.5 min |
-| 4 | **Technical Implementation** | Water system (Saoly), Shark AI **bonus feature** (Chhunhour), GameManager + AudioManager + builds (Sokthearith), occlusion culling (if done) | Saoly / Chhunhour / Sokthearith | ~2 min |
+| 4 | **Technical Implementation** | Water system (Saoly), Shark AI **bonus feature** (Chhunhour), GameManager + AudioManager + builds (Sokthearith) | Saoly / Chhunhour / Sokthearith | ~2 min |
 | — | **Development Process** (10% of grade) | 7-step process, timeline, Git/PR workflow, weekly updates, main challenges and how we solved them | Sokthearith | ~0.5 min |
-| 5 | **Conclusion & Future Improvement** | What we'd add with more time: anything not finished (platforms, helicopter model, etc.) | Chhunhour | ~0.5 min |
+| 5 | **Conclusion & Future Improvement** | What we learned and what we'd add with more time | Chhunhour | ~0.5 min |
 | 6 | **Demo Playthrough** | Recorded video (safer than live), live play only as backup | Chhunhour | ~1.5–2 min |
 
 - [ ] **Rehearse Wed evening with a timer.** The talk + demo must fit in 7 minutes.
@@ -372,21 +394,6 @@ Follow the **course's suggested outline** (it's what the committee expects):
 - [ ] README: links (final video + Release), status table, controls, setup requirements, all credits
 - [ ] GDD and roadmap match the real game
 - [ ] Windows build `.zip` tested (start → finish), in GitHub Release
-- [ ] Linux build `.zip` (macOS only if built)
 - [ ] Demo video 2–3 min, with sound, link works when logged out
 - [ ] Slide deck PDF (or URL)
 - [ ] Submitted on elearning.cadt.edu.kh: **slides (PDF/URL) + demo video + GitHub URL + build**
-
----
-
-## 12. If we run out of time (cut list, in this order)
-
-1. Occlusion culling / other graphics bonus.
-2. Floating / crumbling platforms (keep the static route).
-3. Menu music, swim stroke and surfacing gasp sounds.
-4. macOS build (Windows + Linux is enough, but update README + slides).
-5. Footstep variants (use one footstep clip).
-
-Anything cut → mention it on the **Future Improvement** slide (FAQ Q4).
-
-**Never cut:** storm ambience, splash, heartbeat, shark sounds, victory/game over sounds, a working Windows build, the demo video, the slides PDF, a correct README.
