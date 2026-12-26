@@ -294,11 +294,12 @@ Escape_The_Flood/
 | [Click](https://opengameart.org/content/click) (`qubodup`) | OpenGameArt.org (CC0) | Button click (`ui_click.wav`) |
 | [Game Over](https://opengameart.org/content/game-over-8) (`Umplix`) | OpenGameArt.org (CC0) | Game over sound, trimmed (`sfx_gameover.ogg`) |
 | [Main Menu](https://opengameart.org/content/main-menu-0) (`hothxcc`) | OpenGameArt.org (CC0) | Menu music, trimmed (`music_menu_loop.ogg`) |
+| [Different steps on wood, stone, leaves, gravel and mud](https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud) (`TinyWorlds`) | OpenGameArt.org (CC0) | Player footsteps (`sfx_step_wood_01..04.ogg`) |
+| [Jump / Land SFX (`land2-43790`)](https://pixabay.com/sound-effects/search/jump/) (`freesound_community`) | Pixabay (Pixabay Content License) | Player jump takeoff SFX (`sfx_jump.mp3`) |
+| [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) (`rubberduck`) | OpenGameArt.org (CC0) | Water entry/exit splash (`sfx_splash_in.ogg`, `sfx_splash_out.ogg`), rising flood loop (`amb_flood_loop.ogg`), swim stroke (`sfx_swim_01.ogg`) |
 | [Rain (loopable)](https://opengameart.org/content/rain-loopable) (`Snabisch`) | OpenGameArt.org (CC0) | Storm rain ambience loop (`amb_storm_loop.ogg`) |
 | [Rain + Long Thunder](https://opengameart.org/content/rain-long-thunder) (`WuxiaScrub`) | OpenGameArt.org (CC0) | Thunder one-shot, trimmed (`sfx_thunder.ogg`) |
-| [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx) (`rubberduck`) | OpenGameArt.org (CC0) | Rising flood loop (`amb_flood_loop.ogg`), splashes (`sfx_splash_in.ogg`, `sfx_splash_out.ogg`), swim stroke (`sfx_swim_01.ogg`) |
 | [Heartbeat sounds](https://opengameart.org/content/heartbeat-sounds) (`bart`) | OpenGameArt.org (CC0) | Low-breath warning heartbeat loop (`sfx_heartbeat_loop.wav`) |
 | [Breathing Tired](https://opengameart.org/content/breathing-tired) (`mikeask`) | OpenGameArt.org (CC0) | Surfacing low-breath gasp, trimmed (`sfx_gasp.ogg`) |
-| Remaining audio (footsteps, jump) | In progress | Royalty-free or credited clips to be listed here when added |
 
 All assets are free or original. The game has no real-money or chance-based mechanics.
