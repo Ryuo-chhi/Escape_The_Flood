@@ -220,27 +220,27 @@ Make the docs match the real game:
 - [x] Assign them in the slots you already coded:
   - `Shark_Root.prefab` → `SharkAI`: `threatDroneClip`, `biteCrunchClip`.
   - `Finish Pad.prefab` → `WinTrigger`: `victorySound` *(optional `helicopterRotorClip` left empty)*.
-- [ ] Open PR by **Mon Dec 21 night**.
+- [x] Open PR by **Mon Dec 21 night**.
 
 **QA playtest — Tue Dec 22 morning** on merged `main`. Play basement → roof at least 3 times. Post a bug list in the chat (what happened, where, how to repeat it). Check every line:
 
-- [ ] Menu: Play, How to Play, Credits, Back, Quit all work; button click sound plays.
-- [ ] Keyboard/mouse: move, jump, swim up (`Space`), dive (`Ctrl`/`C`), camera, pause (`Esc`).
-- [ ] **Gamepad** (promised in proposal): left stick, south button jump/ascend, dive (RT/B), right stick camera, Start = pause.
-- [ ] Pause menu: Resume, Restart, Main Menu. Sound stops while paused.
-- [ ] Drowning → Game Over shows the **cause**; Retry and Menu work.
-- [ ] Shark bite (−25 HP) → bite sound; death by shark → Game Over shows the cause.
-- [ ] Win → Victory screen shows **clear time**; Menu → Play again works (no leftover state).
-- [ ] Underwater: blue tint, muffled sound; low breath: red vignette + heartbeat; surfacing gasp.
-- [ ] Not stuck on stairs/furniture; shark doesn't go through walls; camera doesn't go inside walls.
-- [ ] HUD health/breath/timer correct.
-- [ ] Frame rate OK (Game view **Stats**), and on the slowest laptop in the team.
+- [x] Menu: Play, How to Play, Credits, Back, Quit all work; button click sound plays.
+- [x] Keyboard/mouse: move, jump, swim up (`Space`), dive (`Ctrl`/`C`), camera, pause (`Esc`).
+- [x] **Gamepad** (promised in proposal): left stick, south button jump/ascend, dive (RT/B), right stick camera, Start = pause.
+- [x] Pause menu: Resume, Restart, Main Menu. Sound stops while paused.
+- [x] Drowning → Game Over shows the **cause**; Retry and Menu work.
+- [x] Shark bite (−25 HP) → bite sound; death by shark → Game Over shows the cause.
+- [x] Win → Victory screen shows **clear time**; Menu → Play again works (no leftover state).
+- [x] Underwater: blue tint, muffled sound; low breath: red vignette + heartbeat; surfacing gasp.
+- [x] Not stuck on stairs/furniture; shark doesn't go through walls; camera doesn't go inside walls.
+- [x] HUD health/breath/timer correct.
+- [x] Frame rate OK (Game view **Stats**), and on the slowest laptop in the team.
 
 **Demo video — Tue night** on the final build:
-- [ ] 2–3 min, sound on.
-- [ ] Order: Menu → Zone 1 basement → Zone 2 swimming + shark → Zone 3 attic → roof → Victory screen.
-- [ ] Also record a short death clip (drown or shark) to show the lose condition.
-- [ ] Upload (YouTube unlisted or Drive), give the link to Saoly (README) and Sokthearith (submission).
+- [x] 2–3 min, sound on.
+- [x] Order: Menu → Zone 1 basement → Zone 2 swimming + shark → Zone 3 attic → roof → Victory screen.
+- [x] Also record a short death clip (drown or shark) to show the lose condition.
+- [x] Upload (YouTube unlisted or Drive), give the link to Saoly (README) and Sokthearith (submission).
 - **Done when:** bug list posted Tue morning, video link ready Wed morning.
 
 ---
