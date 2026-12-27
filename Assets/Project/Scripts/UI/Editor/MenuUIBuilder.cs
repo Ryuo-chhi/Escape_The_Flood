@@ -79,7 +79,7 @@ namespace EscapeTheFlood.UI.Editor
             mainTitleRect.offsetMin = Vector2.zero;
             mainTitleRect.offsetMax = Vector2.zero;
 
-            Text subtitle = CreateText(titleGO, "Subtitle", "Academic Midterm Project — Group 3", 22, FontStyle.Italic, new Color(0.7f, 0.82f, 0.95f));
+            Text subtitle = CreateText(titleGO, "Subtitle", "Academic Final Project — Group 3", 22, FontStyle.Italic, new Color(0.7f, 0.82f, 0.95f));
             RectTransform subRect = subtitle.GetComponent<RectTransform>();
             subRect.anchorMin = new Vector2(0, 0f);
             subRect.anchorMax = new Vector2(1, 0.4f);

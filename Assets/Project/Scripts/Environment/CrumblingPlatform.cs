@@ -141,11 +141,13 @@ namespace EscapeTheFlood.Environment
 
             GameObject triggerObj = new GameObject("LandingTrigger");
             triggerObj.transform.SetParent(transform, false);
-            triggerObj.transform.localPosition = new Vector3(0f, 0.8f, 0f);
+            // Keep the trigger 1 m tall above the plank whatever its Y scale (thin planks made it too short to detect the player)
+            float scaleY = Mathf.Max(0.01f, transform.lossyScale.y);
+            triggerObj.transform.localPosition = new Vector3(0f, 0.5f + 0.5f / scaleY, 0f);
 
             BoxCollider trigger = triggerObj.AddComponent<BoxCollider>();
             trigger.isTrigger = true;
-            trigger.size = new Vector3(1.02f, 1.4f, 1.02f);
+            trigger.size = new Vector3(1.02f, 1f / scaleY, 1.02f);
 
             CrumblingPlatformTriggerRelay relay = triggerObj.AddComponent<CrumblingPlatformTriggerRelay>();
             relay.Owner = this;
