@@ -2,7 +2,7 @@
 
 > **Game Development Final Project, Group 3 (CADT)**  
 > **Genre:** 3D Vertical Survival Platformer  
-> **Platform:** PC standalone (Windows `.exe`)  
+> **Platform:** PC standalone (Windows `.exe` & macOS `.app`)  
 > **Engine:** Unity 6 (`6000.3.8f1`) with the Universal Render Pipeline (URP)  
 > **Input:** Unity New Input System (`com.unity.inputsystem`)
 
@@ -13,8 +13,8 @@
 | Resource | Link / Location | Notes |
 | :--- | :--- | :--- |
 | **GitHub Repository** | [github.com/Ryuo-chhi/Escape_The_Flood](https://github.com/Ryuo-chhi/Escape_The_Flood) | Source code, Unity project, scripts, and assets |
-| **Gameplay Video** | [YouTube demo (midterm)](https://youtu.be/4WPPljLfnKM) | Midterm walkthrough. The final 2 to 3 minute demo is not uploaded yet. |
-| **Playable Build** | [`Build.zip`](./Build.zip) (midterm) | Midterm build stored with Git LFS. The final Windows build is not published yet; it will be a GitHub Release. |
+| **Gameplay Video** | [YouTube demo (final)](https://youtu.be/XhofLBn3Lks?si=Zf-yEC3UO37UXpfH) | Final gameplay walkthrough ([midterm demo](https://youtu.be/4WPPljLfnKM)) |
+| **Playable Build** | [GitHub Release `v1.0-final`](https://github.com/Ryuo-chhi/Escape_The_Flood/releases/tag/v1.0-final) | Standalone Windows (`.exe`) and macOS (`.app`) builds |
 | **Design Docs** | [`docs/`](./docs) | Final proposal (GDD), roadmap, and folder structure guide |
 
 ---
@@ -258,11 +258,10 @@ Escape_The_Flood/
 
 ### Option 1: Play the Build
 
-The final Windows build is not published yet. Until it is, use Option 2 to play the final game.
+Download the latest standalone build from [GitHub Release `v1.0-final`](https://github.com/Ryuo-chhi/Escape_The_Flood/releases/tag/v1.0-final):
 
-`Build.zip` in this repository is the older midterm version. To try it, download and extract it, then run `Escape_The_Flood.exe`.
-
-> `Build.zip` is stored with Git LFS. If you cloned the repo and the zip is only a few bytes, run `git lfs pull` first.
+- **Windows:** Download `Escape_The_Flood-Windows.zip`, extract it, and run `Escape_The_Flood-Windows/Escape_The_Flood.exe`.
+- **macOS:** Download `Escape_The_Flood-Mac.zip`, extract it, and open `Mac.app`. If macOS blocks the unsigned app, run `chmod +x Mac.app/Contents/MacOS/Escape_The_Flood && xattr -dr com.apple.quarantine Mac.app` in Terminal first.
 
 ### Option 2: Run in the Unity Editor
 
@@ -289,14 +288,14 @@ The final Windows build is not published yet. Until it is, use Option 2 to play 
 | Shark AI | Patrol, chase, attack, obstacle avoidance, rigged animations |
 | UI | Main menu, How to Play, credits, HUD, pause, victory, game over |
 | Audio | Storm, flood, footsteps, jump, splashes, swimming, heartbeat, gasp, shark, menu, victory, game over |
+| Standalone builds | Windows (`.exe`) and macOS (`.app`) published in [Release `v1.0-final`](https://github.com/Ryuo-chhi/Escape_The_Flood/releases/tag/v1.0-final) |
+| Demo video | Final walkthrough uploaded and linked at the top of this page |
 
 ### ⏳ Not done yet
 
 | Task | Details |
 | :--- | :--- |
 | Full playtest | Play the merged game from menu to victory and fix any bugs found |
-| Final Windows build | Build, test, and publish as a GitHub Release |
-| Final demo video | 2 to 3 minutes, uploaded and linked at the top of this page |
 | Presentation slides | Finish and export as PDF |
 | Shark model credit | Add the source link and license below |
 
