@@ -33,7 +33,7 @@ namespace EscapeTheFlood.Audio
         [Header("Flood Water (looping)")]
         [Tooltip("Rushing water loop. Gets louder as the water gets closer to the player.")]
         [SerializeField] private AudioClip floodLoop;
-        [SerializeField, Range(0f, 1f)] private float floodVolume = 0.7f;
+        [SerializeField, Range(0f, 1f)] private float floodVolume = 0.35f;
         [Tooltip("Distance (m) between player and water surface at which the flood sound is quietest.")]
         [SerializeField] private float floodHearingRange = 12f;
         [Tooltip("Flood volume (0-1 of floodVolume) when the water is far away.")]

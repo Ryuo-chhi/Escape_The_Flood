@@ -28214,7 +28214,7 @@ MonoBehaviour:
   thunderVolume: 0.8
   thunderInterval: {x: 15, y: 40}
   floodLoop: {fileID: 8300000, guid: d83d3c27a9fcccb0cac5a41e9c2d67f4, type: 3}
-  floodVolume: 0.7
+  floodVolume: 0.35
   floodHearingRange: 12
   floodMinFactor: 0.2
   muffleCutoffUnderwater: 800
